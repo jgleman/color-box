@@ -25,6 +25,7 @@ export * from "./relativeLuminance.js";
 export * from "./rgbString.js";
 export * from "./saturate.js";
 export * from "./setAlpha.js";
+export * from "./setHsl.js";
 export * from "./setHue.js";
 export * from "./setLightness.js";
 export * from "./setSaturation.js";
