@@ -1,4 +1,5 @@
 import type { ColorSpace } from "./ColorSpace.js";
+import { normalizeHue } from "./hue.js";
 import { powerlessToMissing } from "./powerless.js";
 
 const DEGREES_PER_HALF_TURN = 180;
@@ -30,10 +31,9 @@ export const lch: ColorSpace<"lch", readonly ["l", "c", "h"], "lab"> = {
   },
   fromBase: ([l, a, b]) => {
     const chroma = Math.sqrt(a ** 2 + b ** 2);
-    let hue = (Math.atan2(b, a) * DEGREES_PER_HALF_TURN) / Math.PI;
-    if (hue < 0) hue += DEGREES_PER_TURN;
-    // A tiny negative angle can round up to exactly 360 after the shift.
-    if (hue >= DEGREES_PER_TURN) hue = 0;
+    const hue = normalizeHue(
+      (Math.atan2(b, a) * DEGREES_PER_HALF_TURN) / Math.PI,
+    );
     return powerlessToMissing("lch", [l, chroma, hue]);
   },
 };

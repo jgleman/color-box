@@ -1,4 +1,5 @@
 import type { ColorSpace } from "./ColorSpace.js";
+import { normalizeHue } from "./hue.js";
 import { powerlessToMissing } from "./powerless.js";
 
 const DEGREES_PER_HALF_TURN = 180;
@@ -25,8 +26,9 @@ export const oklch: ColorSpace<"oklch", readonly ["l", "c", "h"], "oklab"> = {
     return [l, chroma * Math.cos(radians), chroma * Math.sin(radians)];
   },
   fromBase: ([l, a, b]) => {
-    let hue = (Math.atan2(b, a) * DEGREES_PER_HALF_TURN) / Math.PI;
-    if (hue < 0) hue += DEGREES_PER_TURN;
+    const hue = normalizeHue(
+      (Math.atan2(b, a) * DEGREES_PER_HALF_TURN) / Math.PI,
+    );
     // The spec code sets the hue to NaN when powerless; we return `null`
     // (none) from powerlessToMissing, which also zeroes the chroma.
     return powerlessToMissing("oklch", [l, Math.hypot(a, b), hue]);
