@@ -7,13 +7,18 @@
 // Budget rule: today's measurement rounded up to the next 100 B, plus 5%
 // headroom rounded up to the next 10 B. Raise a budget only deliberately.
 //
-//   smoke file       task 12 baseline   measured (task 20)   budget
-//   single Color     9139 B             12890 B              13550 B
-//   all exports      9133 B             13154 B              13860 B
+//   smoke file       task 12 baseline   measured (unminified dist)   budget
+//   single Color     9139 B             8425 B                       8930 B
+//   all exports      9133 B             11856 B                      12500 B
 //
-// The baseline was taken with `gzip -9`; this script gzips in Node
-// (zlib level 9), which can differ by a few bytes, so the budgets come from
-// this script's own measurement.
+// dist/ is deliberately not minified: `pkgroll --minify` keeps function
+// names by wrapping every function in a top-level Object.defineProperty
+// call, which bundlers must keep, so consumers got every export (12890 B for
+// a single Color). Consumers' own bundlers minify.
+//
+// The task 12 baseline (minified dist) was taken with `gzip -9`; this script
+// gzips in Node (zlib level 9), about 100 B larger here, so the budgets come
+// from this script's own measurement.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,12 +41,12 @@ const ENTRY = join(
 const SMOKE_FILES = [
   {
     name: "new Color(string) only",
-    budget: 13550,
+    budget: 8930,
     source: `import { Color } from ${JSON.stringify(ENTRY)};\nconsole.log(new Color("#fff"));\n`,
   },
   {
     name: "all exports",
-    budget: 13860,
+    budget: 12500,
     source: `import * as api from ${JSON.stringify(ENTRY)};\nconsole.log(api);\n`,
   },
 ];

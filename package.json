@@ -28,8 +28,8 @@
     "test": "vitest run",
     "size": "node scripts/check-size.mjs",
     "check": "npm run lint && npm run typecheck && npm test",
-    "build": "npm run clean:dist && npm run test && pkgroll --target-es2020 --minify",
-    "watch": "pkgroll --watch --target-es2020 --minify",
+    "build": "npm run clean:dist && npm run test && pkgroll --target-es2020",
+    "watch": "pkgroll --watch --target-es2020",
     "docs:dev": "vitepress dev docs",
     "docs:build": "typedoc && vitepress build docs",
     "docs:preview": "vitepress preview docs"
