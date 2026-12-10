@@ -41,6 +41,10 @@ function replaceAt(
  * powerless in the original space and reads as `null` afterwards, and a
  * result outside the original space's gamut is kept, not mapped.
  *
+ * Setting `null` through a different `space` converts back with `none` read
+ * as 0 (setting the oklch hue of `#336699` to `null` gives a hue-0 color).
+ * `none` survives only when `space` is the color's own space.
+ *
  * @param space - the space to edit the channel in
  * @param channel - a channel name of `space`, e.g. `"l"` for `"oklch"`
  * @param value - the new value, or `null` for `none`

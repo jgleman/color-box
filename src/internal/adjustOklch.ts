@@ -52,7 +52,8 @@ function oklchParts(color: Color): OklchParts {
  * An oklch input is edited directly (no round trip), so its stored hue and
  * exact values survive. Other spaces are converted to oklch and back, where
  * a result in a polar space (hsl, hwb, lch) can have a powerless hue that
- * reads `null`. `none` lightness or chroma on an oklch input is read as 0.
+ * reads `null`. `none` lightness or chroma on an oklch input is read as 0,
+ * and written back as 0 when anything changes (the `none` is lost).
  *
  * @param adjust - returns the new channels; returning equal channels
  *   means "no change"

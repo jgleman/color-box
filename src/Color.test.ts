@@ -84,6 +84,15 @@ describe("new Color(space, coords, alpha?)", () => {
     expect(srgb.coords).toEqual([1.5, -2, 1e6]);
   });
 
+  test("throws TypeError for a sparse coords array", () => {
+    const make = Color as new (space: string, coords: unknown) => Color;
+    // Built by assignment: formatters rewrite a literal hole as `undefined`.
+    const withHole: number[] = [1];
+    withHole[2] = 0;
+    expect(() => new make("srgb", withHole)).toThrow(TypeError);
+    expect(() => new make("srgb", new Array(3))).toThrow(TypeError);
+  });
+
   test("throws TypeError for an unknown space", () => {
     const make = Color as new (space: string, coords: unknown) => Color;
     expect(() => new make("nope", [0, 0, 0])).toThrow(TypeError);

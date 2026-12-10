@@ -16,7 +16,7 @@ import type { ColorSpaceId } from "./spaces/index.js";
  * @param amount - percentage points of OKLCH lightness; finite, may be
  *   negative
  * @returns `color` itself when the amount is 0 or the clamped lightness is
- *   unchanged (e.g. white), otherwise a new color in `color.space`
+ *   unchanged (for example lightening `oklch(1 0 none)`), otherwise a new color in `color.space`
  * @throws TypeError when `color` is not a `Color` or `amount` is not a number
  * @throws RangeError when `amount` is NaN or infinite
  *

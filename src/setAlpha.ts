@@ -1,5 +1,6 @@
 import { Color } from "./Color.js";
 import { assertColor } from "./internal/assertColor.js";
+import type { ColorSpaceId } from "./spaces/index.js";
 
 const MIN_ALPHA = 0;
 const MAX_ALPHA = 1;
@@ -50,10 +51,10 @@ function toAlpha(alpha: unknown): number | null {
  * @example
  * setAlpha(new Color("#ff0000"), "50%").alpha; // 0.5
  */
-export function setAlpha(
-  color: Color,
+export function setAlpha<C extends ColorSpaceId>(
+  color: Color<C>,
   alpha: number | `${number}%` | null,
-): Color {
+): Color<C> {
   assertColor(color);
   const next = toAlpha(alpha);
   if (next === color.alpha) return color;

@@ -57,7 +57,7 @@ import { Color, parseColor } from "@jgleman/color-box";
 
 parseColor("nope");   // null
 parseColor("#336699"); // a Color
-new Color("336699");  // throws ColorParseError: a hex color needs its "#"
+new Color("336699");  // throws ColorParseError: Invalid color: "336699"
 ```
 
 You can also build a color from channel values in any space. Channels use the
@@ -167,6 +167,9 @@ This is deliberately not browser computed-value serialisation:
   happens with extreme colors. The original space and any `none` channels are
   lost.
 - Alpha is a plain number (`/ 0.5`), and is left out when it is 1.
+
+Functions check `instanceof Color`, so mixing colors from the ESM and
+CommonJS builds of the package in one app is not supported.
 
 String parsing is also stricter than a browser in one place: the closing `)`
 is required, where browsers close an unfinished function at the end of the

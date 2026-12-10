@@ -72,7 +72,7 @@ A clean break. `Color` now holds any CSS Color 4 color exactly, in its own color
 - **`formatColor(color, options)` is the new general writer** (`color.toString()` and template literals use its defaults). `options.space` converts first; `options.precision` is the maximum number of decimal places (0-100, or `Infinity`; default 5). An invalid precision throws a `RangeError`.
 - **Serialisation differs from browsers.** Output is always the modern space-separated syntax (never `rgb(r, g, b)` or `rgba()`), `none` is written as `none` (including `/ none` alpha) rather than 0, and alpha is a plain number, omitted when 1. Do not compare our strings with `getComputedStyle` output.
 - **Round-trip guarantees.**
-  - Textual: `formatColor(parseColor(s))` re-parses and re-formats to the same string, for every color.
+  - Textual: formatting, parsing and formatting again gives the identical string, for every color.
   - Numerical: with `precision: Infinity`, parsing the output gives the same color within 1e-9 per channel (compared in `xyz-d65`).
   - Representation (same space, coordinates and `none` channels): only when no xyz fallback occurs. A value outside what the parser would accept unclamped (for example `lab` lightness above 100, negative OKLCH chroma, or `oklch` lightness above 1) is written as `color(xyz-d65 ...)`. That string is numerically the same color, but the original space and any `none` channels are lost. This only happens with extreme colors.
 

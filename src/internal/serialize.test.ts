@@ -14,7 +14,11 @@ const NUMERICAL_TOLERANCE = 1e-9;
 const BYTE_MAX = 255;
 /** Gamut fixtures (colorjs) match our toGamut within this (task 8). */
 const GAMUT_FIXTURE_TOLERANCE = 1e-4;
-/** Precisions the textual fixed point is checked at, besides the default. */
+/**
+ * Precisions the textual fixed point is checked on the fixtures at, besides
+ * the default. Only the default is guaranteed: random srgb colors can drift
+ * in the last digit at about 14-16 decimals (parser `/ 255` step).
+ */
 const FIXED_POINT_PRECISIONS = [
   0,
   1,

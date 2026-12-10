@@ -16,9 +16,9 @@ import { toGamut } from "./gamut.js";
  *
  * Guarantees, checked by serialize.test.ts and serializeSweep.test.ts:
  * - Textual: serialize(parseColor(serialize(c))) === serialize(c) at the
- *   default precision. It also holds up to 13 decimals; from 14, the
- *   parser's percentage scaling ((v / 100) * 100) can move the last digit
- *   of an hsl/hwb channel.
+ *   default precision. At very high precisions (about 14-16 decimals) srgb
+ *   `rgb()` output can drift in the last digit through the parser's
+ *   `/ 255` step, so it is not guaranteed there.
  * - Numerical: with `precision: Infinity`, the string parses back to the
  *   same color within 1e-9 per channel (compared in xyz-d65).
  * - Representation (space, `none` channels) is kept unless the xyz
@@ -77,7 +77,7 @@ const NUMBERS = ["", "", ""] as const;
  * browser has accepted since CSS Color 3 (the plain-number form is a later
  * Color 4 addition) and the one used by the spec's own examples. Stored and
  * printed values are on the same 0-100 scale, so the printed number is the
- * stored value; the parser multiplies by 100 / 100.
+ * stored value and the parser reads it back unscaled.
  */
 const HUE_PERCENT_PERCENT = ["", "%", "%"] as const;
 

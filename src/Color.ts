@@ -42,9 +42,10 @@ function checkCoords(value: unknown): ChannelTuple {
       `Color coords must be an array of ${CHANNEL_COUNT} channels`,
     );
   }
-  // Mapping builds a new array, so later changes to the caller's array
-  // cannot reach the Color.
-  return value.map(checkChannel) as unknown as ChannelTuple;
+  // Array.from builds a new array, so later changes to the caller's array
+  // cannot reach the Color, and visits holes of a sparse array (map skips
+  // them) so they are checked like `undefined`.
+  return Array.from(value, checkChannel) as unknown as ChannelTuple;
 }
 
 function checkSpace(value: unknown): ColorSpaceId {
