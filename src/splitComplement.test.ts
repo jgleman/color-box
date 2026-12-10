@@ -1,31 +1,43 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { hexString } from "./hexString.js";
+import { equals } from "./equals.js";
 import { splitComplement } from "./splitComplement.js";
 
-test("splitComplement of #336699 returns array of 3 colors", () => {
-  const color = new Color("#336699");
-  expect(splitComplement(color)).toHaveLength(3);
-});
+describe("splitComplement", () => {
+  test("returns [color, +150, +210] in that order", () => {
+    const color = new Color("oklch", [0.5, 0.1, 100]);
+    const result = splitComplement(color);
+    expect(result[0]).toBe(color);
+    expect(result.map((c) => c.coords[2])).toEqual([100, 250, 310]);
+  });
 
-test("splitComplement of #336699 index 0 equals #336699 (original)", () => {
-  const color = new Color("#336699");
-  expect(hexString(splitComplement(color)[0])).toBe("#336699");
-});
+  test("wraps into [0, 360)", () => {
+    const color = new Color("oklch", [0.5, 0.1, 300]);
+    expect(splitComplement(color)[1].coords[2]).toBeCloseTo(90, 9);
+    expect(splitComplement(color)[2].coords[2]).toBeCloseTo(150, 9);
+  });
 
-test("splitComplement of #336699 index 1 equals #993333", () => {
-  const color = new Color("#336699");
-  expect(hexString(splitComplement(color)[1])).toBe("#993333");
-});
+  test("returns colors in the input's space", () => {
+    for (const color of splitComplement(new Color("#336699"))) {
+      expect(color.space).toBe("srgb");
+    }
+  });
 
-test("splitComplement of #336699 index 2 equals #999933", () => {
-  const color = new Color("#336699");
-  expect(hexString(splitComplement(color)[2])).toBe("#999933");
-});
+  test("returns the input for every element on a gray", () => {
+    const gray = new Color("#808080");
+    const result = splitComplement(gray);
+    expect(result).toHaveLength(3);
+    for (const color of result) {
+      expect(equals(color, gray)).toBe(true);
+    }
+  });
 
-test("splitComplement with invalid color throws Invalid Color", () => {
-  expect(() => {
-    //@ts-expect-error missing argument
-    splitComplement();
-  }).toThrow("Invalid Color");
+  test("rotates an explicit hue on a zero chroma color", () => {
+    const color = new Color("oklch", [0.5, 0, 10]);
+    expect(splitComplement(color)[1].coords[2]).toBe(160);
+  });
+
+  test("rejects a non-Color", () => {
+    expect(() => splitComplement({} as unknown as Color)).toThrow(TypeError);
+  });
 });

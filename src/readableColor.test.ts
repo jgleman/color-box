@@ -1,55 +1,46 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
 import { hexString } from "./hexString.js";
-import { isColorValid } from "./isColorValid.js";
 import { readableColor } from "./readableColor.js";
+import { toGamut } from "./toGamut.js";
 
-test("readableColor of #ffffff (white bg) returns #000000", () => {
-  const color = new Color("#ffffff");
-  expect(hexString(readableColor(color))).toBe("#000000");
-});
+describe("readableColor", () => {
+  test.each([
+    ["#ffffff", "#000000"],
+    ["#000000", "#ffffff"],
+    ["#336699", "#ffffff"],
+    ["#ffff00", "#000000"],
+    ["#757575", "#ffffff"],
+    ["#767676", "#000000"],
+    ["#0070ff", "#000000"],
+  ])("on %s returns %s", (background, expected) => {
+    expect(hexString(readableColor(new Color(background)))).toBe(expected);
+  });
 
-test("readableColor of #000000 (black bg) returns #ffffff", () => {
-  const color = new Color("#000000");
-  expect(hexString(readableColor(color))).toBe("#ffffff");
-});
+  test("returns a Color", () => {
+    expect(readableColor(new Color("#ffffff"))).toBeInstanceOf(Color);
+  });
 
-test("readableColor of #336699 (medium blue) returns #ffffff", () => {
-  const color = new Color("#336699");
-  expect(hexString(readableColor(color))).toBe("#ffffff");
-});
+  test("a p3 color gives the answer of its gamut-mapped sRGB equivalent", () => {
+    const p3 = new Color("color(display-p3 1 1 0)");
+    expect(hexString(readableColor(p3))).toBe(
+      hexString(readableColor(toGamut(p3, "srgb"))),
+    );
+  });
 
-test("readableColor of #ffff00 (yellow) returns #000000", () => {
-  const color = new Color("#ffff00");
-  expect(hexString(readableColor(color))).toBe("#000000");
-});
+  test("ignores alpha", () => {
+    const expected = hexString(readableColor(new Color("#ffffff")));
+    const half = new Color("srgb", [1, 1, 1], 0.5);
+    const none = new Color("srgb", [1, 1, 1], null);
+    expect(hexString(readableColor(half))).toBe(expected);
+    expect(hexString(readableColor(none))).toBe(expected);
+  });
 
-test("readableColor of #ffffff returns a valid color", () => {
-  const color = new Color("#ffffff");
-  expect(isColorValid(readableColor(color))).toBe(true);
-});
-
-test("readableColor of #757575 (luminance just below threshold) returns #ffffff", () => {
-  const color = new Color("#757575");
-  expect(hexString(readableColor(color))).toBe("#ffffff");
-});
-
-test("readableColor of #767676 (luminance just above threshold) returns #000000", () => {
-  const color = new Color("#767676");
-  expect(hexString(readableColor(color))).toBe("#000000");
-});
-
-test("readableColor with invalid color throws Invalid Color", () => {
-  expect(() => {
-    //@ts-expect-error missing argument
-    readableColor();
-  }).toThrow("Invalid Color");
-});
-
-// regression test for
-// https://github.com/jgleman/color-box/issues/30
-// reported by https://ucsbplse.github.io/
-test("readableColor of #0070ff returns #000000", () => {
-  const color = new Color("#0070ff");
-  expect(hexString(readableColor(color))).toBe("#000000");
+  test.each([
+    ["undefined", undefined],
+    ["a string", "#336699"],
+    ["an object", {}],
+  ])("throws TypeError for %s", (_, input) => {
+    expect(() => readableColor(input as unknown as Color)).toThrow(TypeError);
+  });
 });

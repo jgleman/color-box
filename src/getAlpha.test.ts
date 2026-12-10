@@ -1,35 +1,18 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
 import { getAlpha } from "./getAlpha.js";
 
-test("getAlpha of 33669980", () => {
-  const color = new Color("#33669980");
-  expect(getAlpha(color)).toBe(0.5);
-});
+describe("getAlpha", () => {
+  test("returns the alpha", () => {
+    expect(getAlpha(new Color("srgb", [0, 0, 0], 0.25))).toBe(0.25);
+    expect(getAlpha(new Color("#336699"))).toBe(1);
+  });
 
-test("getAlpha of 33669900", () => {
-  const color = new Color("#33669900");
-  expect(getAlpha(color)).toBe(0.0);
-});
+  test("returns null for none", () => {
+    expect(getAlpha(new Color("srgb", [0, 0, 0], null))).toBeNull();
+  });
 
-test("getAlpha of 336699FF", () => {
-  const color = new Color("#336699FF");
-  expect(getAlpha(color)).toBe(1.0);
-});
-
-test("getAlpha of 33669940", () => {
-  const color = new Color("#33669940");
-  expect(getAlpha(color)).toBe(0.25);
-});
-
-test("getAlpha of 336699", () => {
-  const color = new Color("#336699");
-  expect(getAlpha(color)).toBe(undefined);
-});
-
-test("getAlpha, color is missing, result should be error", () => {
-  expect(() => {
-    //@ts-expect-error expects one argument
-    expect(getAlpha());
-  }).toThrow("Invalid Color");
+  test("throws TypeError for a non-Color", () => {
+    expect(() => getAlpha("#fff" as unknown as Color)).toThrow(TypeError);
+  });
 });

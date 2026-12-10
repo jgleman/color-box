@@ -1,21 +1,32 @@
-import { Color } from "./Color.js";
-import { isColorValid } from "./isColorValid.js";
-import type { HSLColor } from "./types.js";
+import type { Color } from "./Color.js";
+import { assertAmount, shiftLightness } from "./internal/adjustOklch.js";
+import { assertColor } from "./internal/assertColor.js";
+import type { ColorSpaceId } from "./spaces/index.js";
 
 /**
- * Darken a color by the specified amount.
+ * Lower a color's OKLCH lightness by `amount` / 100.
  *
- * @param color the color to darken.
- * @param amount the amount to darken the color.
- * @returns the new darkened color
+ * The amount is absolute: `darken(color, 10)` subtracts 0.10 from OKLCH L,
+ * which is clamped to [0, 1]. A negative amount lightens. The result is in
+ * the input's own space and is not gamut-mapped. On a gray only lightness
+ * changes and the hue stays `none`. Alpha is kept.
+ *
+ * @param color - the color to darken
+ * @param amount - percentage points of OKLCH lightness; finite, may be
+ *   negative
+ * @returns `color` itself when the amount is 0 or the clamped lightness is
+ *   unchanged (e.g. black), otherwise a new color in `color.space`
+ * @throws TypeError when `color` is not a `Color` or `amount` is not a number
+ * @throws RangeError when `amount` is NaN or infinite
+ *
+ * @example
+ * darken(new Color("#336699"), 10); // a darker srgb color
  */
-export function darken(color: Color, amount: number): Color {
-  if (!isColorValid(color)) throw new Error("Invalid Color");
-  const asHSL: HSLColor = { ...color.hsl };
-  asHSL.l -= amount / 100;
-  // can't be less than 0 luminance
-  if (asHSL.l < 0) {
-    asHSL.l = 0;
-  }
-  return new Color(asHSL);
+export function darken<C extends ColorSpaceId>(
+  color: Color<C>,
+  amount: number,
+): Color<C> {
+  assertColor(color);
+  assertAmount(amount);
+  return shiftLightness(color, -amount);
 }

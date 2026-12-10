@@ -1,16 +1,16 @@
 import type { Color } from "./Color.js";
-import { isColorValid } from "./isColorValid.js";
+import { assertColor } from "./internal/assertColor.js";
 
 /**
- * Get the alpha value for a color.
+ * The alpha of a color.
  *
- * @param color the color to get the value from
- * @returns the alpha value, or undefined if the color has no alpha
+ * @returns 0 to 1, or `null` for `none`
+ * @throws TypeError when `color` is not a `Color`
+ *
+ * @example
+ * getAlpha(new Color("#ff000080")); // 0.50196...
  */
-export function getAlpha(color: Color): number | undefined {
-  if (!isColorValid(color)) throw new Error("Invalid Color");
-  if (typeof color.rgb.a === "undefined") {
-    return undefined;
-  }
-  return color.rgb.a;
+export function getAlpha(color: Color): number | null {
+  assertColor(color);
+  return color.alpha;
 }

@@ -1,23 +1,33 @@
-import { Color } from "./Color.js";
-import { isColorValid } from "./isColorValid.js";
-import type { HSLColor } from "./types.js";
+import type { Color } from "./Color.js";
+import { assertAmount, shiftLightness } from "./internal/adjustOklch.js";
+import { assertColor } from "./internal/assertColor.js";
+import type { ColorSpaceId } from "./spaces/index.js";
 
 /**
- * Lighten a color by a specified amount
+ * Raise a color's OKLCH lightness by `amount` / 100.
  *
- * @param color - The color to be lightened
- * @param amount - The amount to lighten the color by (0-100)
- * @returns The lightened color
+ * The amount is absolute: `lighten(color, 10)` adds 0.10 to OKLCH L, which
+ * is clamped to [0, 1]. A negative amount darkens. The result is in the
+ * input's own space and is not gamut-mapped, so it can lie outside that
+ * space's gamut (use `toGamut`). On a gray only lightness changes and the
+ * hue stays `none`. Alpha is kept.
  *
- * @throws Invalid Color if the color parameter is not a valid color
+ * @param color - the color to lighten
+ * @param amount - percentage points of OKLCH lightness; finite, may be
+ *   negative
+ * @returns `color` itself when the amount is 0 or the clamped lightness is
+ *   unchanged (for example lightening `oklch(1 0 none)`), otherwise a new color in `color.space`
+ * @throws TypeError when `color` is not a `Color` or `amount` is not a number
+ * @throws RangeError when `amount` is NaN or infinite
+ *
+ * @example
+ * lighten(new Color("#336699"), 10); // a lighter srgb color
  */
-export function lighten(color: Color, amount: number): Color {
-  if (!isColorValid(color)) throw new Error("Invalid Color");
-  const asHSL: HSLColor = { ...color.hsl };
-  asHSL.l += amount / 100;
-  // can't be more than 1 luminance
-  if (asHSL.l > 1) {
-    asHSL.l = 1;
-  }
-  return new Color(asHSL);
+export function lighten<C extends ColorSpaceId>(
+  color: Color<C>,
+  amount: number,
+): Color<C> {
+  assertColor(color);
+  assertAmount(amount);
+  return shiftLightness(color, amount);
 }

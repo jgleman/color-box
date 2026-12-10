@@ -1,245 +1,193 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { isColorValid } from "./isColorValid.js";
+import { ColorParseError } from "./ColorParseError.js";
+import { serialize } from "./internal/serialize.js";
 
-test("test that #336699 creates a color with hex value 336699", () => {
-  const color = new Color("#336699");
-  expect(color.hex).toBe("336699");
+describe("new Color(string)", () => {
+  test("keeps the exact coords of a parsed string", () => {
+    const color = new Color("oklch(70% 0.1 200)");
+    expect(color.space).toBe("oklch");
+    expect(color.coords).toEqual([0.7, 0.1, 200]);
+    expect(color.alpha).toBe(1);
+  });
+
+  test("keeps none channels and a none alpha as null", () => {
+    const color = new Color("oklch(none 0.1 200 / none)");
+    expect(color.coords).toEqual([null, 0.1, 200]);
+    expect(color.alpha).toBeNull();
+  });
+
+  test("throws ColorParseError carrying the input for an invalid string", () => {
+    expect(() => new Color("nope")).toThrow(ColorParseError);
+    try {
+      new Color("nope");
+    } catch (error) {
+      expect(error).toBeInstanceOf(ColorParseError);
+      expect(error).toBeInstanceOf(Error);
+      expect((error as ColorParseError).name).toBe("ColorParseError");
+      expect((error as ColorParseError).input).toBe("nope");
+      expect((error as ColorParseError).message).toContain("nope");
+    }
+  });
+
+  test("truncates a long input in the message but keeps it whole", () => {
+    const input = `#${"f".repeat(500)}`;
+    try {
+      new Color(input);
+      expect.unreachable();
+    } catch (error) {
+      const parseError = error as ColorParseError;
+      expect(parseError.input).toBe(input);
+      expect(parseError.message.length).toBeLessThan(200);
+    }
+  });
+
+  test.each([
+    ["undefined", undefined],
+    ["a number", 5],
+    ["null", null],
+    ["an object", {}],
+  ])("throws TypeError for %s", (_, input) => {
+    expect(() => new (Color as new (x: unknown) => Color)(input)).toThrow(
+      TypeError,
+    );
+  });
+
+  test("throws TypeError when called with no argument", () => {
+    expect(() => new (Color as new () => Color)()).toThrow(TypeError);
+  });
 });
 
-test("test that #369 creates a color with hex value 369", () => {
-  const color = new Color("#369");
-  expect(color.hex).toBe("369");
+describe("new Color(space, coords, alpha?)", () => {
+  test("stores space, coords and alpha as given", () => {
+    const color = new Color("display-p3", [1, 0.5, 0], 0.25);
+    expect(color.space).toBe("display-p3");
+    expect(color.coords).toEqual([1, 0.5, 0]);
+    expect(color.alpha).toBe(0.25);
+  });
+
+  test("defaults alpha to 1", () => {
+    expect(new Color("srgb", [0, 0, 0]).alpha).toBe(1);
+    expect(new Color("srgb", [0, 0, 0], undefined).alpha).toBe(1);
+  });
+
+  test("accepts null channels and null alpha as none", () => {
+    const color = new Color("oklch", [0.5, null, null], null);
+    expect(color.coords).toEqual([0.5, null, null]);
+    expect(color.alpha).toBeNull();
+  });
+
+  test("accepts out-of-range coords unchanged", () => {
+    const color = new Color("oklch", [2, -0.3, 720]);
+    expect(color.coords).toEqual([2, -0.3, 720]);
+    const srgb = new Color("srgb", [1.5, -2, 1e6]);
+    expect(srgb.coords).toEqual([1.5, -2, 1e6]);
+  });
+
+  test("throws TypeError for a sparse coords array", () => {
+    const make = Color as new (space: string, coords: unknown) => Color;
+    // Built by assignment: formatters rewrite a literal hole as `undefined`.
+    const withHole: number[] = [1];
+    withHole[2] = 0;
+    expect(() => new make("srgb", withHole)).toThrow(TypeError);
+    expect(() => new make("srgb", new Array(3))).toThrow(TypeError);
+  });
+
+  test("throws TypeError for an unknown space", () => {
+    const make = Color as new (space: string, coords: unknown) => Color;
+    expect(() => new make("nope", [0, 0, 0])).toThrow(TypeError);
+    expect(() => new make("toString", [0, 0, 0])).toThrow(TypeError);
+    expect(() => new make("__proto__", [0, 0, 0])).toThrow(TypeError);
+  });
+
+  test("throws TypeError for a non-string space", () => {
+    const make = Color as new (space: unknown, coords: unknown) => Color;
+    expect(() => new make(5, [0, 0, 0])).toThrow(TypeError);
+  });
+
+  test.each([
+    ["a 2-tuple", [0, 0]],
+    ["a 4-tuple", [0, 0, 0, 0]],
+    ["a non-array", "abc"],
+    ["undefined", undefined],
+    ["a channel that is a string", [0, "1", 0]],
+    ["a channel that is undefined", [0, undefined, 0]],
+  ])("throws TypeError for coords that are %s", (_, coords) => {
+    const make = Color as new (space: string, coords: unknown) => Color;
+    expect(() => new make("srgb", coords)).toThrow(TypeError);
+  });
+
+  test.each([
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+    ["-Infinity", Number.NEGATIVE_INFINITY],
+  ])("throws RangeError for a %s channel", (_, value) => {
+    expect(() => new Color("srgb", [value, 0, 0])).toThrow(RangeError);
+    expect(() => new Color("srgb", [0, 0, value])).toThrow(RangeError);
+  });
+
+  test.each([1.5, -0.1, 2, Number.NaN, Number.POSITIVE_INFINITY])(
+    "throws RangeError for alpha %s",
+    (alpha) => {
+      expect(() => new Color("srgb", [0, 0, 0], alpha)).toThrow(RangeError);
+    },
+  );
+
+  test("accepts alpha at the bounds", () => {
+    expect(new Color("srgb", [0, 0, 0], 0).alpha).toBe(0);
+    expect(new Color("srgb", [0, 0, 0], 1).alpha).toBe(1);
+  });
+
+  test("throws TypeError for a non-number alpha", () => {
+    const make = Color as new (...args: unknown[]) => Color;
+    expect(() => new make("srgb", [0, 0, 0], "1")).toThrow(TypeError);
+  });
+
+  test("throws TypeError for more than three arguments", () => {
+    const make = Color as new (...args: unknown[]) => Color;
+    expect(() => new make("srgb", [0, 0, 0], 1, 2)).toThrow(TypeError);
+  });
+
+  test("copies coords so mutating the caller's array changes nothing", () => {
+    const coords: [number, number, number] = [0.1, 0.2, 0.3];
+    const color = new Color("srgb", coords);
+    coords[0] = 9;
+    expect(color.coords).toEqual([0.1, 0.2, 0.3]);
+  });
 });
 
-test("test that #369 creates a color with hex value { r: 51, g: 102, b: 153 }", () => {
-  const color = new Color("#369");
-  expect(color.rgb).toEqual({ r: 51, g: 102, b: 153 });
+describe("immutability", () => {
+  test.each([
+    ["string", () => new Color("#336699")],
+    ["numeric", () => new Color("lab", [50, 10, -10], 0.5)],
+  ])("freezes the instance and its coords (%s constructor)", (_, make) => {
+    const color = make();
+    expect(Object.isFrozen(color)).toBe(true);
+    expect(Object.isFrozen(color.coords)).toBe(true);
+  });
+
+  test("rejects assignment in strict mode", () => {
+    const color = new Color("#336699");
+    expect(() => {
+      (color as { alpha: number }).alpha = 0.5;
+    }).toThrow(TypeError);
+    expect(() => {
+      (color.coords as unknown as number[])[0] = 0.5;
+    }).toThrow(TypeError);
+  });
 });
 
-test("test that #369F creates a color with hex value { r: 51, g: 102, b: 153, a: 1 }", () => {
-  const color = new Color("#369F");
-  expect(color.rgb).toEqual({ r: 51, g: 102, b: 153, a: 1 });
+describe("toString", () => {
+  test("template literals give the serialised string", () => {
+    const color = new Color("oklch(70% 0.1 200)");
+    expect(`${color}`).toBe("oklch(0.7 0.1 200)");
+    expect(String(color)).toBe(serialize(color));
+  });
+
+  test("matches the serialiser for srgb with alpha and none", () => {
+    expect(new Color("#ff000080").toString()).toBe("rgb(255 0 0 / 0.50196)");
+    expect(new Color("srgb", [1, null, 0], null).toString()).toBe(
+      "rgb(255 none 0 / none)",
+    );
+  });
 });
-
-test("test that 336699 creates a color with hex value 336699", () => {
-  const color = new Color("336699");
-  expect(color.hex).toBe("336699");
-});
-
-test("test that 33669991 creates a color with hex value 33669991", () => {
-  const color = new Color("33669991");
-  expect(color.hex).toBe("33669991");
-});
-
-test("test that rgb(51 102 153) creates a color with hex value 336699", () => {
-  const color = new Color("rgb(51 102 153)");
-  expect(color.hex).toBe("336699");
-});
-
-test("test that rgb(51 102 153 / 0.57) creates a color with hex value 33669991", () => {
-  const color = new Color("rgb(51 102 153 / 0.57)");
-  expect(color.hex).toBe("33669991");
-});
-
-test("test that rgb(51 102 153 / 57%) creates a color with hex value 33669991", () => {
-  const color = new Color("rgb(51 102 153 / 57%)");
-  expect(color.hex).toBe("33669991");
-});
-
-test("test that rgb(30% 20% 50%) creates a color with hex value 4d3380", () => {
-  const color = new Color("rgb(30% 20% 50%)");
-  expect(color.hex).toBe("4d3380");
-});
-
-test("test that hsl(210 50% 40%) creates a color with hex value 336699", () => {
-  const color = new Color("hsl(210 50% 40%)");
-  expect(color.hex).toBe("336699");
-});
-
-test("test that hsl(210 50%, 40% / 57%) creates a color with hex value 33669991", () => {
-  const color = new Color("hsl(210 50% 40% / 57%)");
-  expect(color.hex).toBe("33669991");
-});
-
-test("test that object { r: 51, g: 102, b: 153 } creates a color with hex value 336699", () => {
-  const color = new Color({ r: 51, g: 102, b: 153 });
-  expect(color.hex).toBe("336699");
-});
-
-test("test that object { h: 220, s: 100, l: 30 } creates a color with hex value 003399", () => {
-  const color = new Color({ h: 220, s: 1, l: 0.3 });
-  expect(color.hex).toBe("003399");
-});
-
-test("test that undefined creates a color with hex value 000000", () => {
-  const color = new Color(undefined);
-  expect(color.hex).toBe("000000");
-});
-
-test.each([
-  "rgb(30% 50%)",
-  "hsl(210 50%)",
-  "rgb()",
-  "rgb(,,,)",
-  "rgb(1 2 3 4 5)",
-  "hsl(210 50% 40% 1 2)",
-])(
-  "test that %s (wrong number of parts) produces an invalid color",
-  (input) => {
-    const color = new Color(input);
-    expect(isColorValid(color)).toBe(false);
-  },
-);
-
-test("test that hsl(200deg 50% 50%) creates a color with hex value 4095BF", () => {
-  const color = new Color("hsl(200deg 50% 50%)");
-  expect(color.hex).toBe("4095bf");
-});
-
-test("test that hsl(3.49rad 50% 50%) creates a color with hex value 4095bf", () => {
-  const color = new Color("hsl(3.49rad 50% 50%)");
-  expect(color.hex).toBe("4095bf");
-});
-
-test("test that hsl(222.2222grad 50% 50%) creates a color with hex value 4095bf", () => {
-  const color = new Color("hsl(222.2222grad 50% 50%)");
-  expect(color.hex).toBe("4095bf");
-});
-
-test("test that hsl(0.555turn 50% 50%) creates a color with hex value 4095bf", () => {
-  const color = new Color("hsl(0.555turn 50% 50%)");
-  expect(color.hex).toBe("4095bf");
-});
-
-test.each([
-  ["hsl(210.0 50% 40%)", "336699"],
-  ["hsl(210.4 50% 40%)", "336599"],
-  ["hsl(210.4, 50%, 40%)", "336599"],
-  ["hsla(210.4, 50%, 40%, 0.5)", "33659980"],
-  ["hsl(210.4deg 50% 40%)", "336599"],
-  ["hsl(.5turn 50% 40%)", "339999"],
-  ["hsl(+210 50% 40%)", "336699"],
-  ["hsl(2.1e2 50% 40%)", "336699"],
-])(
-  "test that %s (decimal or signed hue) creates a color with hex value %s",
-  (input, hex) => {
-    const color = new Color(input);
-    expect(isColorValid(color)).toBe(true);
-    expect(color.hex).toBe(hex);
-  },
-);
-
-test.each([
-  ["hsl(-150 50% 40%)", 210],
-  ["hsl(-150deg 50% 40%)", 210],
-  ["hsl(-0.5turn 50% 40%)", 180],
-  ["hsl(570 50% 40%)", 210],
-  ["hsl(720 50% 40%)", 0],
-  ["hsl(360 50% 40%)", 0],
-])("test that %s wraps the hue into 0-360 (hue %d)", (input, hue) => {
-  const color = new Color(input);
-  expect(color.hsl.h).toBeCloseTo(hue, 10);
-});
-
-test.each([
-  "hsl(foo 50% 40%)",
-  "hsl(210px 50% 40%)",
-  "hsl(1.2.3 50% 40%)",
-  "hsl(deg 50% 40%)",
-])("test that %s (unrecognized hue) produces an invalid color", (input) => {
-  const color = new Color(input);
-  expect(isColorValid(color)).toBe(false);
-});
-
-test("test that rgb(51.4 102.6 153) keeps decimal channels", () => {
-  const color = new Color("rgb(51.4 102.6 153)");
-  expect(color.rgb).toEqual({ r: 51.4, g: 102.6, b: 153, a: undefined });
-  expect(color.hex).toBe("336799");
-});
-
-test("test that rgb(51.4, 102.6, 153) (legacy syntax) keeps decimal channels", () => {
-  const color = new Color("rgb(51.4, 102.6, 153)");
-  expect(color.rgb).toEqual({ r: 51.4, g: 102.6, b: 153, a: undefined });
-});
-
-test("test that rgb(5.1e1 102 153) reads the exponent", () => {
-  const color = new Color("rgb(5.1e1 102 153)");
-  expect(color.hex).toBe("336699");
-});
-
-test("test that empty string produces an invalid color", () => {
-  const color = new Color("");
-  expect(color.hex).toBe("");
-  expect(isColorValid(color)).toBe(false);
-});
-
-test("test that an invalid hex string produces an invalid color", () => {
-  const color = new Color("#gggggg");
-  expect(color.hex).toBe("");
-  expect(isColorValid(color)).toBe(false);
-});
-
-test("test that an unrecognized string produces an invalid color", () => {
-  const color = new Color("notacolor");
-  expect(color.hex).toBe("");
-  expect(isColorValid(color)).toBe(false);
-});
-
-test.each([
-  "hsl(210 50px 40%)",
-  "hsl(210 foo 40%)",
-  "hsl(210 50% 40px)",
-  "hsl(210 50% 40% / foo)",
-  "hsl(210 50% 40% / 50px)",
-  "hsl(210 50% 40%)junk",
-  "rgb(51 102 153))",
-  "rgb(51 102 153",
-  "#336699#ff",
-  "#369#",
-  "#33#66",
-  "##369",
-])("test that %s (malformed) produces an invalid color", (input) => {
-  const color = new Color(input);
-  expect(isColorValid(color)).toBe(false);
-});
-
-test.each([
-  ["rgb(300 0 0)", "ff0000"],
-  ["rgb(-10 0 0)", "000000"],
-  ["rgb(150% 0 0)", "ff0000"],
-  ["rgb(0 0 0 / 1.5)", "000000ff"],
-  ["rgb(0 0 0 / -1)", "00000000"],
-  ["rgb(0 0 0 / 150%)", "000000ff"],
-  ["hsl(210 150% 40%)", "0066cc"],
-  ["hsl(210 -10% 40%)", "666666"],
-  ["hsl(210 50% 140%)", "ffffff"],
-  ["hsl(210 50% -5%)", "000000"],
-  ["hsl(210 50% 40% / 150%)", "336699ff"],
-])("test that %s clamps out-of-range values (hex %s)", (input, hex) => {
-  const color = new Color(input);
-  expect(isColorValid(color)).toBe(true);
-  expect(color.hex).toBe(hex);
-});
-
-test("test that hsl(210 50 40) treats unitless saturation and lightness as percentages", () => {
-  const color = new Color("hsl(210 50 40)");
-  expect(color.hex).toBe("336699");
-});
-
-test.each([
-  ["RGB(51 102 153)", "336699"],
-  ["Rgba(51, 102, 153, 0.5)", "33669980"],
-  ["HSL(210 50% 40%)", "336699"],
-  ["hsla(210DEG 50% 40%)", "336699"],
-  [" #336699", "336699"],
-  ["rgb(51 102 153)  ", "336699"],
-  [" coral ", "ff7f50"],
-])(
-  "test that %s (case or surrounding whitespace) parses (hex %s)",
-  (input, hex) => {
-    const color = new Color(input);
-    expect(isColorValid(color)).toBe(true);
-    expect(color.hex).toBe(hex);
-  },
-);

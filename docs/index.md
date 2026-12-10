@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: color-box
-  text: A TypeScript color utility library
-  tagline: Modular, immutable, tree-shakeable color operations for browser and Node
+  text: A TypeScript color library for CSS Color 4
+  tagline: Immutable, tree-shakeable, zero-dependency color operations in OKLCH for browser and Node
   actions:
     - theme: brand
       text: API Reference
@@ -17,12 +17,14 @@ hero:
       link: https://github.com/jgleman/color-box
 
 features:
-  - title: Tree-shakeable
-    details: Import only the functions you need. Zero unused code in your bundle.
+  - title: CSS Color 4
+    details: 15 color spaces including display-p3, rec2020, lab and oklch, every modern color syntax, and none channels, held exactly as written.
+  - title: Perceptual manipulation
+    details: Lighten, saturate, rotate hue, mix and build palettes in OKLCH and oklab, with spec-based conversion and gamut mapping.
+  - title: Stable output
+    details: formatColor writes one modern syntax with a documented textual, numerical and representation round trip.
   - title: TypeScript first
-    details: Full type safety with interfaces for RGB, HSL, and hex color formats.
-  - title: Immutable
-    details: All operations return new Color objects. Original colors are never mutated.
-  - title: Multi-format
-    details: Works with hex, RGB, and HSL — including CSS string representations.
+    details: Channel names are checked per color space, and every function takes and returns immutable Color objects.
+  - title: Tree-shakeable
+    details: Import only the functions you need. Zero dependencies.
 ---

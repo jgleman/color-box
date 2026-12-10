@@ -1,31 +1,44 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { analogous } from "./analogous.js";
 import { Color } from "./Color.js";
-import { hexString } from "./hexString.js";
+import { equals } from "./equals.js";
 
-test("analogous of #336699 returns array of 3 colors", () => {
-  const color = new Color("#336699");
-  expect(analogous(color)).toHaveLength(3);
-});
+describe("analogous", () => {
+  test("returns [color, +30, -30] in that order", () => {
+    const color = new Color("oklch", [0.5, 0.1, 100]);
+    const result = analogous(color);
+    expect(result[0]).toBe(color);
+    expect(result.map((c) => c.coords[2])).toEqual([100, 130, 70]);
+  });
 
-test("analogous of #336699 index 0 equals #336699 (original)", () => {
-  const color = new Color("#336699");
-  expect(hexString(analogous(color)[0])).toBe("#336699");
-});
+  test("wraps into [0, 360)", () => {
+    const color = new Color("oklch", [0.5, 0.1, 10]);
+    expect(analogous(color)[2].coords[2]).toBeCloseTo(340, 9);
+    const high = new Color("oklch", [0.5, 0.1, 350]);
+    expect(analogous(high)[1].coords[2]).toBeCloseTo(20, 9);
+  });
 
-test("analogous of #336699 index 1 equals #333399", () => {
-  const color = new Color("#336699");
-  expect(hexString(analogous(color)[1])).toBe("#333399");
-});
+  test("returns colors in the input's space", () => {
+    for (const color of analogous(new Color("#336699"))) {
+      expect(color.space).toBe("srgb");
+    }
+  });
 
-test("analogous of #336699 index 2 equals #339999", () => {
-  const color = new Color("#336699");
-  expect(hexString(analogous(color)[2])).toBe("#339999");
-});
+  test("returns the input for every element on a gray", () => {
+    const gray = new Color("#808080");
+    const result = analogous(gray);
+    expect(result).toHaveLength(3);
+    for (const color of result) {
+      expect(equals(color, gray)).toBe(true);
+    }
+  });
 
-test("analogous with invalid color throws Invalid Color", () => {
-  expect(() => {
-    //@ts-expect-error missing argument
-    analogous();
-  }).toThrow("Invalid Color");
+  test("rotates an explicit hue on a zero chroma color", () => {
+    const color = new Color("oklch", [0.5, 0, 10]);
+    expect(analogous(color)[1].coords[2]).toBe(40);
+  });
+
+  test("rejects a non-Color", () => {
+    expect(() => analogous({} as unknown as Color)).toThrow(TypeError);
+  });
 });

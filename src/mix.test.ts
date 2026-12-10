@@ -1,303 +1,185 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { hexString } from "./hexString.js";
+import { convert } from "./convert.js";
 import { mix } from "./mix.js";
+import type { ColorSpaceId } from "./spaces/index.js";
 
-// tests here from Sass Spec, goal is to match the mixing algorithm from Sass
-// https://github.com/sass/sass-spec/blob/main/spec/core_functions/color/mix.hrx
-// not all Sass tests in the spec are here. this library does not support
-// transparent as a keyword, for example
+function expectClose(
+  actual: Color,
+  space: ColorSpaceId,
+  coords: readonly (number | null)[],
+  alpha: number | null = 1,
+  digits = 9,
+): void {
+  expect(actual.space).toBe(space);
+  coords.forEach((value, i) => {
+    if (value === null) expect(actual.coords[i], `channel ${i}`).toBeNull();
+    else expect(actual.coords[i], `channel ${i}`).toBeCloseTo(value, digits);
+  });
+  if (alpha === null) expect(actual.alpha).toBeNull();
+  else expect(actual.alpha).toBeCloseTo(alpha, digits);
+}
 
-// <===> unweighted/min_and_max/input.scss
-// // Each channel becomes the average of 255 and 0, which is 128 = 0xAA.
-// a {b: mix(#ff00ff, #00ff00)}
-//
-// <===> unweighted/min_and_max/output.css
-// a {
-//   b: gray;
-// }
-//
-// <===>
-test("mix #ff00ff and  #00ff00 unweighted => #808080", () => {
-  const color1 = new Color("#ff00ff");
-  const color2 = new Color("#00ff00");
-  expect(hexString(mix(color1, color2))).toBe("#808080");
+const red = new Color("oklch(0.6 0.24 30)");
+const yellow = new Color("oklch(0.8 0.15 90)");
+
+describe("mix", () => {
+  test("defaults to an even mix in oklab", () => {
+    const a = new Color("oklab", [0.1, 0.2, 0.3]);
+    const b = new Color("oklab", [0.5, 0.6, 0.7]);
+    const result = mix(a, b);
+    expectClose(result, "oklab", [0.3, 0.4, 0.5]);
+    expect(result).toBeInstanceOf(Color);
+  });
+
+  test("same-space mix interpolates the stored coords", () => {
+    const a = new Color("lab(10 20 30)");
+    const b = new Color("lab(50 60 70)");
+    expectClose(mix(a, b, 25, { space: "lab" }), "lab", [40, 50, 60]);
+  });
+
+  test("weight is the percentage of the first color", () => {
+    const a = new Color("oklab", [0, 0, 0]);
+    const b = new Color("oklab", [1, 0.4, -0.4]);
+    expectClose(mix(a, b, 75), "oklab", [0.25, 0.1, -0.1]);
+    expectClose(mix(a, b, 25), "oklab", [0.75, 0.3, -0.3]);
+  });
+
+  test("weight 100 and 0 give the converted endpoints", () => {
+    const a = new Color("#336699");
+    const b = new Color("color(display-p3 0.9 0.1 0.3 / 0.4)");
+    for (const space of ["oklab", "oklch", "hsl", "srgb", "lab"] as const) {
+      const first = mix(a, b, 100, { space });
+      const second = mix(a, b, 0, { space });
+      expectClose(first, space, convert(a, space).coords, 1, 12);
+      expectClose(second, space, convert(b, space).coords, 0.4, 12);
+    }
+  });
+
+  test("weight 100 still fills none from the other color", () => {
+    const a = new Color("oklch(0.5 0.1 none)");
+    const b = new Color("oklch(0.7 0.2 200)");
+    expectClose(mix(a, b, 100, { space: "oklch" }), "oklch", [0.5, 0.1, 200]);
+  });
+
+  test("longer hue in oklch (spec §13.6.2 example)", () => {
+    const result = mix(red, yellow, 50, { space: "oklch", hue: "longer" });
+    expectClose(result, "oklch", [0.7, 0.195, 240]);
+  });
+
+  test("shorter is the default hue method", () => {
+    const shorter = mix(red, yellow, 50, { space: "oklch", hue: "shorter" });
+    expect(mix(red, yellow, 50, { space: "oklch" })).toEqual(shorter);
+    expectClose(shorter, "oklch", [0.7, 0.195, 60]);
+  });
+
+  test("increasing and decreasing hue (spec §13.6.3, §13.6.4)", () => {
+    const brown = new Color("oklch(0.5 0.1 30)");
+    const turquoise = new Color("oklch(0.7 0.1 190)");
+    const options = { space: "oklch" } as const;
+    expectClose(
+      mix(brown, turquoise, 50, { ...options, hue: "increasing" }),
+      "oklch",
+      [0.6, 0.1, 110],
+    );
+    expectClose(
+      mix(brown, turquoise, 50, { ...options, hue: "decreasing" }),
+      "oklch",
+      [0.6, 0.1, 290],
+    );
+  });
+
+  test("hues outside [0, 360) interpolate as angles", () => {
+    const a = new Color("oklch", [0.5, 0.1, -30]);
+    const b = new Color("oklch", [0.5, 0.1, 390]);
+    expectClose(mix(a, b, 50, { space: "oklch" }), "oklch", [0.5, 0.1, 0]);
+  });
+
+  test("transparent contributes no color, only alpha", () => {
+    const b = new Color("#336699");
+    const result = mix(new Color("transparent"), b);
+    expectClose(result, "oklab", convert(b, "oklab").coords, 0.5, 12);
+  });
+
+  test("a color missing everything takes the other color", () => {
+    // oklch L is analogous to oklab L; {C, H} is an all-missing analogous
+    // set, carried into {a, b}; alpha none takes the other alpha.
+    const blank = new Color("oklch(0.5 none none / none)");
+    const b = new Color("oklab(0.7 0.1 -0.05 / 0.5)");
+    expectClose(mix(blank, b), "oklab", [0.6, 0.1, -0.05], 0.5);
+    expectClose(mix(b, blank), "oklab", [0.6, 0.1, -0.05], 0.5);
+  });
+
+  test("both alphas none give a none alpha", () => {
+    const a = new Color("oklab(0.2 0 0 / none)");
+    const b = new Color("oklab(0.4 0 0 / none)");
+    expectClose(mix(a, b), "oklab", [0.3, 0, 0], null);
+  });
+
+  test("returns a frozen new color and leaves the inputs unchanged", () => {
+    const a = new Color("oklab", [0.1, 0.2, 0.3]);
+    const b = new Color("oklab", [0.5, 0.6, 0.7]);
+    const result = mix(a, b, 100);
+    expect(result).not.toBe(a);
+    expect(Object.isFrozen(result)).toBe(true);
+    expect(a.coords).toEqual([0.1, 0.2, 0.3]);
+    expect(b.coords).toEqual([0.5, 0.6, 0.7]);
+  });
+
+  test("result type follows the space option", () => {
+    const inOklab: Color<"oklab"> = mix(red, yellow);
+    const inHwb: Color<"hwb"> = mix(red, yellow, 50, {
+      space: "hwb",
+      hue: "decreasing",
+    });
+    expect(inOklab.space).toBe("oklab");
+    expect(inHwb.space).toBe("hwb");
+  });
 });
 
-// ================================================================================
-// <===> unweighted/identical/input.scss
-// // If two channels have the same values, they should be the same in the output.
-// a {b: mix(#123456, #123456)}
-//
-// <===> unweighted/identical/output.css
-// a {
-//   b: #123456;
-// }
-//
-// <===>
-test("mix #123456 and  #123456 unweighted, indentical input => #123456", () => {
-  const color1 = new Color("#123456");
-  const color2 = new Color("#123456");
-  expect(hexString(mix(color1, color2))).toBe("#123456");
+describe("mix: errors", () => {
+  test.each([
+    -1,
+    -0.0001,
+    100.0001,
+    101,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+  ])("weight %d throws RangeError", (weight) => {
+    expect(() => mix(red, yellow, weight)).toThrow(RangeError);
+  });
+
+  test("weight 0 and 100 are inside the range", () => {
+    expect(() => mix(red, yellow, 0)).not.toThrow();
+    expect(() => mix(red, yellow, 100)).not.toThrow();
+  });
+
+  test("hue is rejected for rectangular spaces, at compile time", () => {
+    const inSrgb = () =>
+      // @ts-expect-error hue needs a polar space
+      mix(red, yellow, 50, { space: "srgb", hue: "longer" });
+    expect(inSrgb).toThrow(TypeError);
+    // @ts-expect-error the default space, oklab, is not polar
+    expect(() => mix(red, yellow, 50, { hue: "longer" })).toThrow(TypeError);
+  });
+
+  test("throws TypeError for bad arguments from untyped callers", () => {
+    const loose = mix as (...args: unknown[]) => unknown;
+    expect(() => loose("red", yellow)).toThrow(TypeError);
+    expect(() => loose(red, { space: "srgb" })).toThrow(TypeError);
+    expect(() => loose(red, yellow, "50")).toThrow(TypeError);
+    expect(() => loose(red, yellow, null)).toThrow(TypeError);
+    expect(() => loose(red, yellow, 50, "oklch")).toThrow(TypeError);
+    expect(() => loose(red, yellow, 50, null)).toThrow(TypeError);
+    expect(() => loose(red, yellow, 50, { space: "nope" })).toThrow(TypeError);
+    expect(() => loose(red, yellow, 50, { space: "xyz" })).toThrow(TypeError);
+    expect(() => loose(red, yellow, 50, { space: 5 })).toThrow(TypeError);
+    expect(() => loose(red, yellow, 50, { space: "oklch", hue: 1 })).toThrow(
+      TypeError,
+    );
+    expect(() =>
+      loose(red, yellow, 50, { space: "oklch", hue: "shortest" }),
+    ).toThrow(TypeError);
+  });
 });
-
-// ================================================================================
-// <===> unweighted/average/input.scss
-// // All channels should be averaged across the two colors.
-// a {b: mix(#91e16f, #0144bf)}
-//
-// <===> unweighted/average/output.css
-// a {
-//   b: #499397;
-// }
-//
-// <===>
-test("mix #91e16f and  #0144bf unweighted, average input => #499397", () => {
-  const color1 = new Color("#91e16f");
-  const color2 = new Color("#0144bf");
-  expect(hexString(mix(color1, color2))).toBe("#499397");
-});
-
-// ================================================================================
-// <===> explicit_weight/even/input.scss
-// a {b: mix(#91e16f, #0144bf, 50%)}
-//
-// <===> explicit_weight/even/output.css
-// a {
-//   b: #499397;
-// }
-//
-// <===>
-test("mix #91e16f and  #0144bf explicit even weight => #499397", () => {
-  const color1 = new Color("#91e16f");
-  const color2 = new Color("#0144bf");
-  expect(hexString(mix(color1, color2, 50))).toBe("#499397");
-});
-
-// ================================================================================
-// <===> explicit_weight/first/input.scss
-// a {b: mix(#91e16f, #0144bf, 100%)}
-//
-// <===> explicit_weight/first/output.css
-// a {
-//   b: #91e16f;
-// }
-//
-// <===>
-test("mix #91e16f and  #0144bf explicit weight first => #91e16f", () => {
-  const color1 = new Color("#91e16f");
-  const color2 = new Color("#0144bf");
-  expect(hexString(mix(color1, color2, 100))).toBe("#91e16f");
-});
-
-// ================================================================================
-// <===> explicit_weight/last/input.scss
-// a {b: mix(#91e16f, #0144bf, 0%)}
-//
-// <===> explicit_weight/last/output.css
-// a {
-//   b: #0144bf;
-// }
-//
-// <===>
-test("mix #91e16f and  #0144bf explicit weight last => #0144bf", () => {
-  const color1 = new Color("#91e16f");
-  const color2 = new Color("#0144bf");
-  expect(hexString(mix(color1, color2, 0))).toBe("#0144bf");
-});
-
-// ================================================================================
-// <===> explicit_weight/firstwards/input.scss
-// a {b: mix(#91e16f, #0144bf, 92%)}
-//
-// <===> explicit_weight/firstwards/output.css
-// a {
-//   b: #85d475;
-// }
-//
-// <===>
-test("mix #91e16f and  #0144bf explicit weight firstwards => #85d475", () => {
-  const color1 = new Color("#91e16f");
-  const color2 = new Color("#0144bf");
-  expect(hexString(mix(color1, color2, 92))).toBe("#85d475");
-});
-
-// ================================================================================
-// <===> explicit_weight/lastwards/input.scss
-// a {b: mix(#91e16f, #0144bf, 43%)}
-//
-// <===> explicit_weight/lastwards/output.css
-// a {
-//   b: #3f889d;
-// }
-//
-// <===>
-test("mix #91e16f and  #0144bf explicit weight lastwards => #3f889d", () => {
-  const color1 = new Color("#91e16f");
-  const color2 = new Color("#0144bf");
-  expect(hexString(mix(color1, color2, 43))).toBe("#3f889d");
-});
-
-// ================================================================================
-// <===> alpha/even/input.scss
-// a {b: mix(rgba(#91e16f, 0.3), rgba(#0144bf, 0.3))}
-//
-// <===> alpha/even/output.css
-// a {
-//   b: rgba(73, 147, 151, 0.3);
-// }
-//
-// <===>
-test("mix #91e16f4c and  #0144bf4c alpha weight even => #4993974d", () => {
-  const color1 = new Color("#91e16f4c");
-  const color2 = new Color("#0144bf4C");
-  expect(hexString(mix(color1, color2))).toBe("#4993974d");
-});
-// <===>
-
-// ================================================================================
-// <===> alpha/lastwards/input.scss
-// a {b: mix(rgba(#91e16f, 0.4), rgba(#0144bf, 0.9))}
-//
-// <===> alpha/lastwards/output.css
-// a {
-//   b: rgba(37, 107, 171, 0.65);
-// }
-//
-// <===>
-test("mix #91e16f66 and  #0144bf alpha lastwards => #256baba6", () => {
-  const color1 = new Color("#91e16f66");
-  const color2 = new Color("#0144bfe6");
-  expect(hexString(mix(color1, color2))).toBe("#256baba6");
-});
-
-// ================================================================================
-// <===> both_weights/weighted/first/input.scss
-// a {b: mix(rgba(#91e16f, 0.2), rgba(#0144bf, 0.7), 100%)}
-//
-// <===> both_weights/weighted/first/output.css
-// a {
-//   b: rgba(145, 225, 111, 0.2);
-// }
-//
-// <===>
-test("mix #91e16f33 and  #0144bfb3 both weights, weighted first => #91e16f33", () => {
-  const color1 = new Color("#91e16f33");
-  const color2 = new Color("#0144bfb3");
-  expect(hexString(mix(color1, color2, 100))).toBe("#91e16f33");
-});
-
-// ================================================================================
-// <===> both_weights/weighted/last/input.scss
-// a {b: mix(rgba(#91e16f, 0.2), rgba(#0144bf, 0.7), 0%)}
-//
-// <===> both_weights/weighted/last/output.css
-// a {
-//   b: rgba(1, 68, 191, 0.7);
-// }
-//
-// <===>
-test("mix #91e16f33 and  #0144bfb3 both weights, weighted last => #0144bfb3", () => {
-  const color1 = new Color("#91e16f33");
-  const color2 = new Color("#0144bfb3");
-  expect(hexString(mix(color1, color2, 0))).toBe("#0144bfb3");
-});
-
-// ================================================================================
-// <===> both_weights/mixed/firstwards/input.scss
-// a {b: mix(rgba(#91e16f, 0.8), rgba(#0144bf, 0.3), 63%)}
-//
-// <===> both_weights/mixed/firstwards/output.css
-// a {
-//   b: rgba(121, 199, 124, 0.615);
-// }
-//
-// <===>
-test("mix #91e16fcc and  #0144bf4d both weights, mixed firstwards => #79c77c9d", () => {
-  const color1 = new Color("#91e16fcc");
-  const color2 = new Color("#0144bf4d");
-  expect(hexString(mix(color1, color2, 63))).toBe("#79c77c9d");
-});
-
-// ================================================================================
-// <===> both_weights/mixed/lastwards/input.scss
-// a {b: mix(rgba(#91e16f, 0.2), rgba(#0144bf, 0.7), 42%)}
-//
-// <===> both_weights/mixed/lastwards/output.css
-// a {
-//   b: rgba(29, 99, 175, 0.49);
-// }
-//
-// <===>
-test("mix #91e16f33 and  #0144bfb3 both weights, mixed lastwards => #1d63af7d", () => {
-  const color1 = new Color("#91e16f33");
-  const color2 = new Color("#0144bfb3");
-  expect(hexString(mix(color1, color2, 42))).toBe("#1d63af7d");
-});
-
-test("mix color1 is not valid, result should be error", () => {
-  const color1 = new Color("#hsl");
-  const color2 = new Color("#ADADAD");
-  expect(() => {
-    expect(mix(color1, color2));
-  }).toThrow("Invalid Color");
-});
-
-test("mix color2 is not valid, result should be error", () => {
-  const color1 = new Color("#ADADAD");
-  const color2 = new Color("#hsl");
-  expect(() => {
-    expect(mix(color1, color2));
-  }).toThrow("Invalid Color");
-});
-
-test("mix color2 is missing, result should be error", () => {
-  const color1 = new Color("#ADADAD");
-  expect(() => {
-    //@ts-expect-error expects two or three arguments
-    expect(mix(color1));
-  }).toThrow("Invalid Color");
-});
-
-// Some sass features/functionality I may not support (namely, keyword transparent)
-// such as keyword transparent
-
-// ================================================================================
-// <===> alpha/first/input.scss
-// a {b: mix(#91e16f, transparent)}
-//
-// <===> alpha/first/output.css
-// a {
-//   b: rgba(145, 225, 111, 0.5);
-// }
-
-// ================================================================================
-// <===> alpha/last/input.scss
-// a {b: mix(transparent, #0144bf)}
-//
-// <===> alpha/last/output.css
-// a {
-//   b: rgba(1, 68, 191, 0.5);
-// }
-
-// ================================================================================
-// <===> both_weights/transparent/first/input.scss
-// a {b: mix(transparent, #0144bf, 70%)}
-//
-// <===> both_weights/transparent/first/output.css
-// a {
-//   b: rgba(1, 68, 191, 0.3);
-// }
-//
-// <===>
-
-// ================================================================================
-// <===> both_weights/transparent/last/input.scss
-// a {b: mix(#91e16f, transparent, 70%)}
-//
-// <===> both_weights/transparent/last/output.css
-// a {
-//   b: rgba(145, 225, 111, 0.7);
-// }
-//
-// <===>

@@ -1,28 +1,21 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
 import { hslString } from "./hslString.js";
 
-test("hsl string of 336699 is hsl(210 50% 40%)", () => {
-  const color = new Color("336699");
-  expect(hslString(color)).toBe("hsl(210 50% 40%)");
-});
+describe("hslString", () => {
+  test("writes a gray with a none hue", () => {
+    expect(hslString(new Color("#808080"))).toMatch(/^hsl\(none 0% /);
+  });
 
-test("hsl string of 33669999 is hsl(210 50% 40% / 60%)", () => {
-  const color = new Color("33669999");
-  expect(hslString(color)).toBe("hsl(210 50% 40% / 60%)");
-});
+  test("writes an hsl color unchanged", () => {
+    expect(hslString(new Color("hsl(210 50% 40%)"))).toBe("hsl(210 50% 40%)");
+  });
 
-test("hsl string of rgb(51 102 153) is hsl(210 50% 40%)", () => {
-  const color = new Color("rgb(51 102 153)");
-  expect(hslString(color)).toBe("hsl(210 50% 40%)");
-});
-
-test("hsl string of hsl(210 50% 40%) is hsl(210 50% 40%)", () => {
-  const color = new Color("hsl(210 50% 40%)");
-  expect(hslString(color)).toBe("hsl(210 50% 40%)");
-});
-
-test("hsl string of empty string is empty", () => {
-  const color = new Color("");
-  expect(hslString(color)).toBe("");
+  test.each([
+    ["undefined", undefined],
+    ["a string", "#336699"],
+    ["an object", {}],
+  ])("throws TypeError for %s", (_, input) => {
+    expect(() => hslString(input as unknown as Color)).toThrow(TypeError);
+  });
 });

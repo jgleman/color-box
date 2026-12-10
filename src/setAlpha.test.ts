@@ -1,58 +1,67 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { hexString } from "./hexString.js";
 import { setAlpha } from "./setAlpha.js";
 
-test("set alpha of 1 should return #33669903", () => {
-  const color = new Color("#336699");
-  expect(hexString(setAlpha(color, 1))).toBe("#33669903");
-});
+const color = new Color("srgb", [0.2, 0.4, 0.6]);
 
-test("set alpha of 1 (string) should return #33669903", () => {
-  const color = new Color("#336699");
-  expect(hexString(setAlpha(color, "1"))).toBe("#33669903");
-});
+describe("setAlpha", () => {
+  test("sets a number alpha and keeps the space and coords", () => {
+    const result = setAlpha(color, 0.5);
+    expect(result.alpha).toBe(0.5);
+    expect(result.space).toBe("srgb");
+    expect(result.coords).toEqual([0.2, 0.4, 0.6]);
+  });
 
-test("set alpha of 1.0 (number) should return #33669903", () => {
-  const color = new Color("#336699");
-  expect(hexString(setAlpha(color, 1.0))).toBe("#33669903");
-});
+  test("accepts the bounds 0 and 1", () => {
+    expect(setAlpha(color, 0).alpha).toBe(0);
+    expect(setAlpha(color, 1).alpha).toBe(1);
+  });
 
-test("set alpha of 0.1 should return #33669903", () => {
-  const color = new Color("#336699");
-  expect(hexString(setAlpha(color, 1.0))).toBe("#33669903");
-});
+  test("sets none with null", () => {
+    expect(setAlpha(color, null).alpha).toBeNull();
+  });
 
-test("set alpha of 100% (string) should return #336699ff", () => {
-  const color = new Color("#336699");
-  expect(hexString(setAlpha(color, "100%"))).toBe("#336699ff");
-});
+  test("accepts a percentage string", () => {
+    expect(setAlpha(color, "50%").alpha).toBe(0.5);
+    expect(setAlpha(color, "12.5%").alpha).toBe(0.125);
+    expect(setAlpha(color, "0%").alpha).toBe(0);
+    expect(setAlpha(color, "100%").alpha).toBe(1);
+  });
 
-test("set alpha of 0 should return #33669900", () => {
-  const color = new Color("#336699");
-  expect(hexString(setAlpha(color, 0))).toBe("#33669900");
-});
+  test("returns the input when unchanged", () => {
+    expect(setAlpha(color, 1)).toBe(color);
+    expect(setAlpha(color, "100%")).toBe(color);
+    const none = new Color("srgb", [0, 0, 0], null);
+    expect(setAlpha(none, null)).toBe(none);
+  });
 
-test("set alpha of 0.5 should return #33669980", () => {
-  const color = new Color("#336699");
-  expect(hexString(setAlpha(color, 0.5))).toBe("#33669980");
-});
+  test("throws RangeError for a number outside 0-1", () => {
+    expect(() => setAlpha(color, 50)).toThrow(RangeError);
+    expect(() => setAlpha(color, -0.1)).toThrow(RangeError);
+    expect(() => setAlpha(color, Number.NaN)).toThrow(RangeError);
+    expect(() => setAlpha(color, Infinity)).toThrow(RangeError);
+  });
 
-test("set alpha of 50 should return #33669980", () => {
-  const color = new Color("#336699");
-  expect(hexString(setAlpha(color, 50))).toBe("#33669980");
-});
+  test("throws RangeError for a percentage outside 0-100", () => {
+    expect(() => setAlpha(color, "101%")).toThrow(RangeError);
+    expect(() => setAlpha(color, "-1%")).toThrow(RangeError);
+  });
 
-test("set alpha of 101 should thow an error", () => {
-  const color = new Color("#336699");
-  expect(() => {
-    hexString(setAlpha(color, 101));
-  }).toThrow("Alpha must be between 0 and 100");
-});
+  test("throws TypeError for a malformed string", () => {
+    for (const text of ["50", "%", "abc%", "50 %", " 50%", "5e1%", ""]) {
+      expect(() => setAlpha(color, text as `${number}%`)).toThrow(TypeError);
+    }
+  });
 
-test("setAlpha, color is missing, result should be error", () => {
-  expect(() => {
-    //@ts-expect-error expects two arguments
-    expect(setAlpha());
-  }).toThrow("Invalid Color");
+  test("throws TypeError for other types and non-Colors", () => {
+    const loose = setAlpha as (...args: unknown[]) => unknown;
+    expect(() => loose(color, undefined)).toThrow(TypeError);
+    expect(() => loose(color, true)).toThrow(TypeError);
+    expect(() => loose("#fff", 0.5)).toThrow(TypeError);
+  });
+
+  test("does not modify the input", () => {
+    setAlpha(color, 0.1);
+    expect(color.alpha).toBe(1);
+  });
 });

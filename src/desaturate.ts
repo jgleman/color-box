@@ -1,21 +1,35 @@
-import { Color } from "./Color.js";
-import { isColorValid } from "./isColorValid.js";
-import type { HSLColor } from "./types.js";
+import type { Color } from "./Color.js";
+import { assertAmount, shiftChroma } from "./internal/adjustOklch.js";
+import { assertColor } from "./internal/assertColor.js";
+import type { ColorSpaceId } from "./spaces/index.js";
 
 /**
- * Makes the provided color less saturated by the specified amount.
+ * Lower a color's OKLCH chroma by `amount` / 100 * 0.4.
  *
- * @param color the color to desaturate.
- * @param amount the amount to desaturate the color.
- * @returns the new desaturated color
+ * The amount is absolute: 0.4 is the OKLCH chroma reference range, so
+ * `desaturate(color, 10)` subtracts 0.04 from C (clamped to >= 0). A
+ * negative amount saturates. The result is in the input's own space and is
+ * not gamut-mapped. Alpha is kept.
+ *
+ * When the OKLCH hue is `none` the input is returned (see `saturate`). The
+ * chroma reaching 0 keeps the stored hue; use `grayscale` to drop it.
+ *
+ * @param color - the color to desaturate
+ * @param amount - percent of the 0.4 chroma reference; finite, may be
+ *   negative
+ * @returns `color` itself when the amount is 0, the hue is `none`, or the
+ *   clamped chroma is unchanged, otherwise a new color in `color.space`
+ * @throws TypeError when `color` is not a `Color` or `amount` is not a number
+ * @throws RangeError when `amount` is NaN or infinite
+ *
+ * @example
+ * desaturate(new Color("#336699"), 5); // a duller srgb color
  */
-export function desaturate(color: Color, amount: number): Color {
-  if (!isColorValid(color)) throw new Error("Invalid Color");
-  const asHSL: HSLColor = { ...color.hsl };
-  asHSL.s -= amount / 100;
-  // can't be less than 0 saturation
-  if (asHSL.s < 0) {
-    asHSL.s = 0;
-  }
-  return new Color(asHSL);
+export function desaturate<C extends ColorSpaceId>(
+  color: Color<C>,
+  amount: number,
+): Color<C> {
+  assertColor(color);
+  assertAmount(amount);
+  return shiftChroma(color, -amount);
 }

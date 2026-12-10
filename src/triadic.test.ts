@@ -1,31 +1,43 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { hexString } from "./hexString.js";
+import { equals } from "./equals.js";
 import { triadic } from "./triadic.js";
 
-test("triadic of #336699 returns array of 3 colors", () => {
-  const color = new Color("#336699");
-  expect(triadic(color)).toHaveLength(3);
-});
+describe("triadic", () => {
+  test("returns [color, +120, +240] in that order", () => {
+    const color = new Color("oklch", [0.5, 0.1, 100]);
+    const result = triadic(color);
+    expect(result[0]).toBe(color);
+    expect(result.map((c) => c.coords[2])).toEqual([100, 220, 340]);
+  });
 
-test("triadic of #336699 index 0 equals #336699 (original)", () => {
-  const color = new Color("#336699");
-  expect(hexString(triadic(color)[0])).toBe("#336699");
-});
+  test("wraps into [0, 360)", () => {
+    const color = new Color("oklch", [0.5, 0.1, 300]);
+    expect(triadic(color)[1].coords[2]).toBeCloseTo(60, 9);
+    expect(triadic(color)[2].coords[2]).toBeCloseTo(180, 9);
+  });
 
-test("triadic of #336699 index 1 equals #993366", () => {
-  const color = new Color("#336699");
-  expect(hexString(triadic(color)[1])).toBe("#993366");
-});
+  test("returns colors in the input's space", () => {
+    for (const color of triadic(new Color("#336699"))) {
+      expect(color.space).toBe("srgb");
+    }
+  });
 
-test("triadic of #336699 index 2 equals #669933", () => {
-  const color = new Color("#336699");
-  expect(hexString(triadic(color)[2])).toBe("#669933");
-});
+  test("returns the input for every element on a gray", () => {
+    const gray = new Color("#808080");
+    const result = triadic(gray);
+    expect(result).toHaveLength(3);
+    for (const color of result) {
+      expect(equals(color, gray)).toBe(true);
+    }
+  });
 
-test("triadic with invalid color throws Invalid Color", () => {
-  expect(() => {
-    //@ts-expect-error missing argument
-    triadic();
-  }).toThrow("Invalid Color");
+  test("rotates an explicit hue on a zero chroma color", () => {
+    const color = new Color("oklch", [0.5, 0, 10]);
+    expect(triadic(color)[1].coords[2]).toBe(130);
+  });
+
+  test("rejects a non-Color", () => {
+    expect(() => triadic({} as unknown as Color)).toThrow(TypeError);
+  });
 });

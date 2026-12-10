@@ -1,29 +1,39 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
 import { complement } from "./complement.js";
-import { hexString } from "./hexString.js";
+import { getChannel } from "./getChannel.js";
 
-test("complement of #ff0000 = #00ffff", () => {
-  const color = new Color("#ff0000");
-  expect(hexString(complement(color))).toBe("#00ffff");
-});
+const hue = (color: Color) => getChannel(color, "oklch", "h") as number;
 
-test("complement of #40E0D0 = #e04050", () => {
-  const color = new Color("#40E0D0");
-  expect(hexString(complement(color))).toBe("#e04050");
-});
+describe("complement", () => {
+  test("rotates the oklch hue by 180 degrees", () => {
+    const color = new Color("oklch", [0.5, 0.1, 30]);
+    expect(complement(color).coords).toEqual([0.5, 0.1, 210]);
+  });
 
-test("complement of #808080 = #808080", () => {
-  const color = new Color("#808080");
-  expect(hexString(complement(color))).toBe("#808080");
-});
+  test("wraps past 360", () => {
+    const color = new Color("oklch", [0.5, 0.1, 270]);
+    expect(complement(color).coords[2]).toBeCloseTo(90, 9);
+  });
 
-test("complement of #ffffff = #ffffff", () => {
-  const color = new Color("#ffffff");
-  expect(hexString(complement(color))).toBe("#ffffff");
-});
+  test("returns the input's space", () => {
+    const color = new Color("#336699");
+    const result = complement(color);
+    expect(result.space).toBe("srgb");
+    expect(hue(result)).toBeCloseTo((hue(color) + 180) % 360, 6);
+  });
 
-test("complement of #ff00ff = #00ff00", () => {
-  const color = new Color("#ff00ff");
-  expect(hexString(complement(color))).toBe("#00ff00");
+  test("returns the input for a gray", () => {
+    const gray = new Color("#808080");
+    expect(complement(gray)).toBe(gray);
+  });
+
+  test("rotates an explicit hue on a zero chroma color", () => {
+    const color = new Color("oklch", [0.5, 0, 10]);
+    expect(complement(color).coords).toEqual([0.5, 0, 190]);
+  });
+
+  test("rejects a non-Color", () => {
+    expect(() => complement({} as unknown as Color)).toThrow(TypeError);
+  });
 });

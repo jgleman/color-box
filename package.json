@@ -3,14 +3,12 @@
   "version": "2.0.4",
   "description": "Another JavaScript/TypeScript Color Utility Library",
   "type": "module",
-  "main": "dist/index.cjs",
-  "module": "dist/index.mjs",
+  "main": "dist/index.mjs",
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
+      "default": "./dist/index.mjs"
     }
   },
   "sideEffects": false,
@@ -18,7 +16,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "scripts": {
     "clean:dist": "rimraf dist",
@@ -26,11 +24,13 @@
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "size": "node scripts/check-size.mjs",
     "check": "npm run lint && npm run typecheck && npm test",
-    "build": "npm run clean:dist && npm run test && pkgroll --target-es2020 --minify",
-    "watch": "pkgroll --watch --target-es2020 --minify",
+    "build": "npm run clean:dist && npm run test && pkgroll --target-es2020",
+    "watch": "pkgroll --watch --target-es2020",
     "docs:dev": "vitepress dev docs",
-    "docs:build": "typedoc && vitepress build docs",
+    "docs:check": "node scripts/check-docs-sidebar.mjs",
+    "docs:build": "typedoc && npm run docs:check && vitepress build docs",
     "docs:preview": "vitepress preview docs"
   },
   "repository": {

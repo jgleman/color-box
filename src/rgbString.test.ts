@@ -1,33 +1,27 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
 import { rgbString } from "./rgbString.js";
 
-test("rgb string of 336699 is rgb(51 102 153)", () => {
-  const color = new Color("336699");
-  expect(rgbString(color)).toBe("rgb(51 102 153)");
-});
+describe("rgbString", () => {
+  test("writes an srgb color as rgb() on 0-255", () => {
+    expect(rgbString(new Color("#336699"))).toBe("rgb(51 102 153)");
+  });
 
-test("rgb string of 33669999 is rgb(51 102 153 / 0.6)", () => {
-  const color = new Color("33669999");
-  expect(rgbString(color)).toBe("rgb(51 102 153 / 0.6)");
-});
+  test("gamut-maps a wide-gamut color into 0-255 channels", () => {
+    const text = rgbString(new Color("color(display-p3 1 0 0)"));
+    expect(text).toMatch(/^rgb\(/);
+    const channels = text.slice(4, -1).split(" ").map(Number);
+    for (const channel of channels) {
+      expect(channel).toBeGreaterThanOrEqual(0);
+      expect(channel).toBeLessThanOrEqual(255);
+    }
+  });
 
-test("rgb string of rgb(51 102 153) is rgb(51 102 153)", () => {
-  const color = new Color("rgb(51 102 153)");
-  expect(rgbString(color)).toBe("rgb(51 102 153)");
-});
-
-test("rgb string of hsl(210 50% 40%) is rgb(51 102 153)", () => {
-  const color = new Color("hsl(210 50% 40%)");
-  expect(rgbString(color)).toBe("rgb(51 102 153)");
-});
-
-test("rgb string of empty string is empty", () => {
-  const color = new Color("");
-  expect(rgbString(color)).toBe("");
-});
-
-test("rgb string of undefined is rgb(0 0 0)", () => {
-  const color = new Color(undefined);
-  expect(rgbString(color)).toBe("rgb(0 0 0)");
+  test.each([
+    ["undefined", undefined],
+    ["a string", "#336699"],
+    ["an object", {}],
+  ])("throws TypeError for %s", (_, input) => {
+    expect(() => rgbString(input as unknown as Color)).toThrow(TypeError);
+  });
 });

@@ -1,23 +1,20 @@
 import type { Color } from "./Color.js";
-import { isColorValid } from "./isColorValid.js";
+import { assertColor } from "./internal/assertColor.js";
+import { hslString as hslStringRecord } from "./internal/serialize.js";
 
 /**
- * @returns The a string of the HSL representation of a color, e.g. hsl(210 50% 40%)
+ * Write a color as an `hsl()` string, gamut-mapped to sRGB first.
+ *
+ * The hue is `none` for a gray (powerless hue); alpha is kept.
+ *
+ * @param color - the color to write
+ * @returns the CSS string, e.g. `hsl(210 50% 40%)`
+ * @throws TypeError when `color` is not a Color
+ * @throws RangeError when a conversion is not finite
+ * @example
+ * hslString(new Color("hsl(210 50% 40%)")); // "hsl(210 50% 40%)"
  */
 export function hslString(color: Color): string {
-  if (!isColorValid(color)) return "";
-
-  const h1 = Math.round(color.hsl.h);
-  const s1 = Math.round(color.hsl.s * 100);
-  const l1 = Math.round(color.hsl.l * 100);
-  const a1 =
-    typeof color.hsl.a !== "undefined"
-      ? Math.round(color.hsl.a * 100)
-      : undefined;
-
-  if (typeof a1 !== "undefined") {
-    return `hsl(${h1} ${s1}% ${l1}% / ${a1}%)`;
-  } else {
-    return `hsl(${h1} ${s1}% ${l1}%)`;
-  }
+  assertColor(color);
+  return hslStringRecord(color);
 }

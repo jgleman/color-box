@@ -1,38 +1,46 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
 import { relativeLuminance } from "./relativeLuminance.js";
+import { toGamut } from "./toGamut.js";
 
-test("relativeLuminance of #DDA0DD = 0.45734221587969115", () => {
-  const color = new Color("#DDA0DD");
-  expect(relativeLuminance(color)).toBe(0.45734221587969115);
-});
+describe("relativeLuminance", () => {
+  test.each([
+    ["#DDA0DD", 0.45734221587969115],
+    ["#000000", 0],
+    ["#ffffff", 1],
+    ["#00ff00", 0.7152],
+    ["#0000ff", 0.0722],
+  ])("matches the 2.x value for %s", (hex, expected) => {
+    expect(relativeLuminance(new Color(hex))).toBeCloseTo(expected, 12);
+  });
 
-test("relativeLuminance of #000000 (black) = 0", () => {
-  const color = new Color("#000000");
-  expect(relativeLuminance(color)).toBe(0);
-});
+  test("a p3 color equals its gamut-mapped sRGB equivalent", () => {
+    const p3 = new Color("color(display-p3 1 0 0)");
+    const mapped = toGamut(p3, "srgb");
+    expect(relativeLuminance(p3)).toBe(relativeLuminance(mapped));
+  });
 
-test("relativeLuminance of #ffffff (white) = 1", () => {
-  const color = new Color("#ffffff");
-  expect(relativeLuminance(color)).toBe(1);
-});
+  test("ignores alpha", () => {
+    const expected = relativeLuminance(new Color("srgb", [0.2, 0.4, 0.6]));
+    const half = new Color("srgb", [0.2, 0.4, 0.6], 0.5);
+    const none = new Color("srgb", [0.2, 0.4, 0.6], null);
+    expect(relativeLuminance(half)).toBe(expected);
+    expect(relativeLuminance(none)).toBe(expected);
+  });
 
-test("relativeLuminance of #00ff00 (pure green) = 0.7152", () => {
-  const color = new Color("#00ff00");
-  expect(relativeLuminance(color)).toBe(0.7152);
-});
+  test("treats a none channel as 0", () => {
+    expect(relativeLuminance(new Color("srgb", [null, 1, 0]))).toBe(
+      relativeLuminance(new Color("srgb", [0, 1, 0])),
+    );
+  });
 
-test("relativeLuminance, color is missing, result should be error", () => {
-  expect(() => {
-    //@ts-expect-error expects one argument
-    expect(relativeLuminance());
-  }).toThrow("Invalid Color");
-});
-
-// regression test for
-// https://github.com/jgleman/color-box/issues/30
-// reported by https://ucsbplse.github.io/
-test("relativeLuminance of #0000ff (pure blue) = 0.0722", () => {
-  const color = new Color("#0000ff");
-  expect(relativeLuminance(color)).toBe(0.0722);
+  test.each([
+    ["undefined", undefined],
+    ["a string", "#336699"],
+    ["an object", {}],
+  ])("throws TypeError for %s", (_, input) => {
+    expect(() => relativeLuminance(input as unknown as Color)).toThrow(
+      TypeError,
+    );
+  });
 });

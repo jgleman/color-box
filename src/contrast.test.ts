@@ -1,61 +1,53 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
 import { contrast } from "./contrast.js";
+import { toGamut } from "./toGamut.js";
 
-test("contrast #ff0000 to #ff0000 is 1.0:1", () => {
-  const color1 = new Color("#ff0000");
-  const color2 = new Color("#ff0000");
-  expect(contrast(color1, color2)).toBe("1.0:1");
-});
+describe("contrast", () => {
+  test.each([
+    ["#ff0000", "#ff0000", "1.0"],
+    ["#000000", "#ffffff", "21.0"],
+    ["#336699", "#ADADAD", "2.7"],
+    ["#0000ff", "#ffffff", "8.6"],
+    ["#0658fa", "#ffffff", "5.5"],
+  ])("%s to %s rounds to the 2.x value %s", (hex1, hex2, expected) => {
+    const ratio = contrast(new Color(hex1), new Color(hex2));
+    expect(ratio.toFixed(1)).toBe(expected);
+  });
 
-test("contrast #000000 to #ffffff is 21.0:1", () => {
-  const color1 = new Color("#000000");
-  const color2 = new Color("#ffffff");
-  expect(contrast(color1, color2)).toBe("21.0:1");
-});
-//
+  test("white on black is exactly 21", () => {
+    expect(contrast(new Color("#ffffff"), new Color("#000000"))).toBe(21);
+  });
 
-test("contrast #336699 to #ADADAD is 2.67:1", () => {
-  const color1 = new Color("#336699");
-  const color2 = new Color("#ADADAD");
-  expect(contrast(color1, color2)).toBe("2.7:1");
-});
+  test("identical colors give exactly 1", () => {
+    expect(contrast(new Color("#336699"), new Color("#336699"))).toBe(1);
+  });
 
-test("contrast color1 is not valid, result should be error", () => {
-  const color1 = new Color("#hsl");
-  const color2 = new Color("#ADADAD");
-  expect(() => {
-    expect(contrast(color1, color2));
-  }).toThrow("Invalid Color");
-});
+  test("is symmetric", () => {
+    const a = new Color("#336699");
+    const b = new Color("#ADADAD");
+    expect(contrast(a, b)).toBe(contrast(b, a));
+  });
 
-test("contrast color2 is not valid, result should be error", () => {
-  const color1 = new Color("#ADADAD");
-  const color2 = new Color("#hsl");
-  expect(() => {
-    expect(contrast(color1, color2));
-  }).toThrow("Invalid Color");
-});
+  test("a p3 color equals its gamut-mapped sRGB equivalent", () => {
+    const p3 = new Color("color(display-p3 1 0 0)");
+    const white = new Color("#ffffff");
+    expect(contrast(p3, white)).toBe(contrast(toGamut(p3, "srgb"), white));
+  });
 
-test("contrast color2 is missing, result should be error", () => {
-  const color1 = new Color("#ADADAD");
-  expect(() => {
-    //@ts-expect-error expects two arguments
-    expect(contrast(color1));
-  }).toThrow("Invalid Color");
-});
+  test("ignores alpha", () => {
+    const white = new Color("#ffffff");
+    const expected = contrast(new Color("srgb", [0.2, 0.4, 0.6]), white);
+    const half = new Color("srgb", [0.2, 0.4, 0.6], 0.5);
+    const none = new Color("srgb", [0.2, 0.4, 0.6], null);
+    expect(contrast(half, white)).toBe(expected);
+    expect(contrast(none, white)).toBe(expected);
+  });
 
-// regression test for
-// https://github.com/jgleman/color-box/issues/30
-// reported by https://ucsbplse.github.io/
-test("contrast #0000ff to #ffffff is 8.6:1", () => {
-  const color1 = new Color("#0000ff");
-  const color2 = new Color("#ffffff");
-  expect(contrast(color1, color2)).toBe("8.6:1");
-});
-
-test("contrast #0658fa to #ffffff is 5.5:1", () => {
-  const color1 = new Color("#0658fa");
-  const color2 = new Color("#ffffff");
-  expect(contrast(color1, color2)).toBe("5.5:1");
+  test.each([
+    ["first", undefined, new Color("#ffffff")],
+    ["second", new Color("#ffffff"), "#000000"],
+  ])("throws TypeError for a bad %s color", (_, a, b) => {
+    expect(() => contrast(a as Color, b as Color)).toThrow(TypeError);
+  });
 });

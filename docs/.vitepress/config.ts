@@ -3,7 +3,7 @@ import pkg from "../../package.json" with { type: "json" };
 
 export default defineConfig({
   title: "color-box",
-  description: "A TypeScript color utility library",
+  description: "A TypeScript color library for CSS Color 4",
   base: "/color-box/",
 
   themeConfig: {
@@ -21,31 +21,40 @@ export default defineConfig({
       {
         text: "API Reference",
         items: [
-          { text: "Color", link: "/api/classes/Color" },
           {
-            text: "Getters",
+            text: "Creating colors",
             collapsed: false,
             items: [
-              { text: "getAlpha", link: "/api/functions/getAlpha" },
-              { text: "getBlue", link: "/api/functions/getBlue" },
-              { text: "getGreen", link: "/api/functions/getGreen" },
-              { text: "getHue", link: "/api/functions/getHue" },
-              { text: "getLightness", link: "/api/functions/getLightness" },
-              { text: "getRed", link: "/api/functions/getRed" },
-              { text: "getRgb", link: "/api/functions/getRgb" },
-              { text: "getSaturation", link: "/api/functions/getSaturation" },
+              { text: "Color", link: "/api/classes/Color" },
+              { text: "ColorParseError", link: "/api/classes/ColorParseError" },
+              { text: "parseColor", link: "/api/functions/parseColor" },
             ],
           },
           {
-            text: "Setters",
+            text: "Channels and alpha",
             collapsed: false,
             items: [
+              { text: "getChannel", link: "/api/functions/getChannel" },
+              { text: "setChannel", link: "/api/functions/setChannel" },
+              { text: "getAlpha", link: "/api/functions/getAlpha" },
               { text: "setAlpha", link: "/api/functions/setAlpha" },
-              { text: "setHsl", link: "/api/functions/setHsl" },
-              { text: "setHue", link: "/api/functions/setHue" },
-              { text: "setLightness", link: "/api/functions/setLightness" },
-              { text: "setRgb", link: "/api/functions/setRgb" },
-              { text: "setSaturation", link: "/api/functions/setSaturation" },
+            ],
+          },
+          {
+            text: "Conversion and gamut",
+            collapsed: false,
+            items: [
+              { text: "convert", link: "/api/functions/convert" },
+              { text: "toGamut", link: "/api/functions/toGamut" },
+              { text: "inGamut", link: "/api/functions/inGamut" },
+            ],
+          },
+          {
+            text: "Comparison",
+            collapsed: false,
+            items: [
+              { text: "deltaEOK", link: "/api/functions/deltaEOK" },
+              { text: "equals", link: "/api/functions/equals" },
             ],
           },
           {
@@ -55,6 +64,7 @@ export default defineConfig({
               { text: "adjustHue", link: "/api/functions/adjustHue" },
               { text: "darken", link: "/api/functions/darken" },
               { text: "desaturate", link: "/api/functions/desaturate" },
+              { text: "grayscale", link: "/api/functions/grayscale" },
               { text: "lighten", link: "/api/functions/lighten" },
               { text: "saturate", link: "/api/functions/saturate" },
             ],
@@ -76,7 +86,6 @@ export default defineConfig({
             text: "Transformations",
             collapsed: false,
             items: [
-              { text: "grayscale", link: "/api/functions/grayscale" },
               { text: "invert", link: "/api/functions/invert" },
               { text: "mix", link: "/api/functions/mix" },
             ],
@@ -85,6 +94,7 @@ export default defineConfig({
             text: "Output",
             collapsed: false,
             items: [
+              { text: "formatColor", link: "/api/functions/formatColor" },
               { text: "hexString", link: "/api/functions/hexString" },
               { text: "hslString", link: "/api/functions/hslString" },
               { text: "rgbString", link: "/api/functions/rgbString" },
@@ -103,21 +113,25 @@ export default defineConfig({
             ],
           },
           {
-            text: "Utilities",
-            collapsed: false,
-            items: [
-              { text: "isColorValid", link: "/api/functions/isColorValid" },
-              { text: "isHSLColor", link: "/api/functions/isHSLColor" },
-              { text: "isRGBColor", link: "/api/functions/isRGBColor" },
-            ],
-          },
-          {
             text: "Types",
             collapsed: false,
             items: [
-              { text: "ColorType", link: "/api/interfaces/ColorType" },
-              { text: "HSLColor", link: "/api/type-aliases/HSLColor" },
-              { text: "RGBColor", link: "/api/type-aliases/RGBColor" },
+              { text: "Channel", link: "/api/type-aliases/Channel" },
+              {
+                text: "ColorSpaceChannels",
+                link: "/api/type-aliases/ColorSpaceChannels",
+              },
+              { text: "ColorSpaceId", link: "/api/type-aliases/ColorSpaceId" },
+              { text: "EqualsOptions", link: "/api/interfaces/EqualsOptions" },
+              {
+                text: "HueInterpolation",
+                link: "/api/type-aliases/HueInterpolation",
+              },
+              { text: "MixOptions", link: "/api/interfaces/MixOptions" },
+              {
+                text: "SerializeOptions",
+                link: "/api/interfaces/SerializeOptions",
+              },
             ],
           },
         ],
