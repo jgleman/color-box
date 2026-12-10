@@ -1,5 +1,5 @@
 import type { Color } from "./Color.js";
-import { assertColor } from "./internal/channelAccess.js";
+import { assertColor } from "./internal/assertColor.js";
 
 /**
  * The alpha of a color.
@@ -11,6 +11,6 @@ import { assertColor } from "./internal/channelAccess.js";
  * getAlpha(new Color("#ff000080")); // 0.50196...
  */
 export function getAlpha(color: Color): number | null {
-  assertColor(color, "getAlpha");
+  assertColor(color);
   return color.alpha;
 }

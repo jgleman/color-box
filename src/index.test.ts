@@ -8,6 +8,15 @@ test("index.ts exports exactly the public runtime API", () => {
   expect(Object.keys(api).sort()).toEqual([
     "Color",
     "ColorParseError",
+    "convert",
+    "deltaEOK",
+    "equals",
+    "getAlpha",
+    "getChannel",
+    "inGamut",
     "parseColor",
+    "setAlpha",
+    "setChannel",
+    "toGamut",
   ]);
 });

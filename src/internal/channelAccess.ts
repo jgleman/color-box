@@ -1,14 +1,4 @@
-import { Color } from "../Color.js";
 import { getColorSpace } from "../spaces/index.js";
-
-/**
- * Throw `TypeError` unless `color` is a `Color`. A plain record or string
- * would pass the type-less checks below and fail confusingly later.
- */
-export function assertColor(color: unknown, caller: string): void {
-  if (color instanceof Color) return;
-  throw new TypeError(`${caller} expects a Color, got ${typeof color}`);
-}
 
 /**
  * The coordinate index of `channel` in `space`.

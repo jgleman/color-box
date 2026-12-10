@@ -1,5 +1,5 @@
 import { Color } from "./Color.js";
-import { assertColor } from "./internal/channelAccess.js";
+import { assertColor } from "./internal/assertColor.js";
 
 const MIN_ALPHA = 0;
 const MAX_ALPHA = 1;
@@ -54,7 +54,7 @@ export function setAlpha(
   color: Color,
   alpha: number | `${number}%` | null,
 ): Color {
-  assertColor(color, "setAlpha");
+  assertColor(color);
   const next = toAlpha(alpha);
   if (next === color.alpha) return color;
   return new Color(color.space, color.coords, next);

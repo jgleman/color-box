@@ -1,5 +1,6 @@
 import { Color } from "./Color.js";
-import { assertColor, channelIndex } from "./internal/channelAccess.js";
+import { assertColor } from "./internal/assertColor.js";
+import { channelIndex } from "./internal/channelAccess.js";
 import { convert } from "./internal/convert.js";
 import type { Channel, ChannelTuple } from "./spaces/ColorSpace.js";
 import type { ColorSpaceChannels, ColorSpaceId } from "./spaces/index.js";
@@ -58,7 +59,7 @@ export function setChannel<C extends ColorSpaceId, S extends ColorSpaceId>(
   channel: ColorSpaceChannels[S][number],
   value: number | null,
 ): Color<C> {
-  assertColor(color, "setChannel");
+  assertColor(color);
   const index = channelIndex(space, channel);
   const next = checkValue(value);
 
