@@ -10,11 +10,12 @@
 // Run `npx typedoc` first; `npm run docs:build` does, then runs this.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+// Node runs this file through type stripping, which needs the real ".ts"
+// path; the rule targets bundled sources (same as generate-fixtures.mjs).
+// biome-ignore lint/correctness/useImportExtensions: Node needs the .ts path
+import config from "../docs/.vitepress/config.ts";
 
-const CONFIG_PATH = fileURLToPath(
-  new URL("../docs/.vitepress/config.ts", import.meta.url),
-);
 const API_DIR = fileURLToPath(new URL("../docs/api", import.meta.url));
 const API_URL_PREFIX = "/api/";
 const PAGE_EXTENSION = ".md";
@@ -44,10 +45,6 @@ function collectLinks(items) {
   ]);
 }
 
-// Imported by a computed URL because Node's type stripping needs the real
-// ".ts" extension, which the repo's import-extension lint rule rewrites to
-// ".js" in a literal import.
-const { default: config } = await import(pathToFileURL(CONFIG_PATH).href);
 const sidebar = config.themeConfig?.sidebar;
 if (!Array.isArray(sidebar)) {
   throw new Error("docs/.vitepress/config.ts has no sidebar array");
