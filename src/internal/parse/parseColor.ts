@@ -42,8 +42,6 @@ interface FunctionSyntax {
   readonly legacy?: LegacyCheck;
 }
 
-/** CSS whitespace (CSS Syntax 3 §4.2), unlike String#trim's Unicode set. */
-const SURROUNDING_WHITESPACE = /^[ \t\n\r\f]+|[ \t\n\r\f]+$/g;
 /** `name(arguments)`; the name must touch the parenthesis (function-token). */
 const FUNCTION = /^([A-Za-z-]+)\(([\s\S]*)\)$/;
 /** §5.2: 3, 4, 6 or 8 hex digits after `#`. */
@@ -96,6 +94,30 @@ const COLOR_FUNCTION_SPACES: ReadonlyMap<string, ColorSpaceId> = new Map<
   ["xyz-d50", "xyz-d50"],
   ["xyz-d65", "xyz-d65"],
 ]);
+
+/** CSS whitespace (CSS Syntax 3 §4.2), unlike String#trim's Unicode set. */
+function isCssWhitespace(char: string | undefined): boolean {
+  return (
+    char === " " ||
+    char === "\t" ||
+    char === "\n" ||
+    char === "\r" ||
+    char === "\f"
+  );
+}
+
+/**
+ * Strips CSS whitespace from both ends in one linear scan. A regex such as
+ * `/^ws+|ws+$/g` retries the trailing alternative at every interior
+ * whitespace run, which is quadratic on untrusted input.
+ */
+function trimCssWhitespace(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && isCssWhitespace(text[start])) start += 1;
+  while (end > start && isCssWhitespace(text[end - 1])) end -= 1;
+  return text.slice(start, end);
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -414,7 +436,7 @@ function parseNamedColor(name: string): ColorRecord | null {
  * scales and clamps.
  */
 export function parseColor(input: string): ColorRecord | null {
-  const text = input.replace(SURROUNDING_WHITESPACE, "");
+  const text = trimCssWhitespace(input);
 
   const hex = HEX.exec(text);
   if (hex !== null) return parseHexDigits(hex[1] ?? "");
