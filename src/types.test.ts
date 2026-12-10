@@ -1,5 +1,5 @@
-import { expect, test } from "@jest/globals";
-import { isRGBColor, isHSLColor } from "./types.js";
+import { expect, test } from "vitest";
+import { isHSLColor, isRGBColor } from "./types.js";
 
 // isRGBColor
 test("isRGBColor returns true for a valid RGB object", () => {

@@ -1,4 +1,4 @@
-import { Color } from "./Color.js";
+import type { Color } from "./Color.js";
 import { isValidHex } from "./internal/isValidHex.js";
 
 /**

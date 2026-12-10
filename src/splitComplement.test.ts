@@ -1,7 +1,7 @@
-import { expect, test } from "@jest/globals";
+import { expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { splitComplement } from "./splitComplement.js";
 import { hexString } from "./hexString.js";
+import { splitComplement } from "./splitComplement.js";
 
 test("splitComplement of #336699 returns array of 3 colors", () => {
   const color = new Color("#336699");

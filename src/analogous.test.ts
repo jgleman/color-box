@@ -1,6 +1,6 @@
-import { expect, test } from "@jest/globals";
-import { Color } from "./Color.js";
+import { expect, test } from "vitest";
 import { analogous } from "./analogous.js";
+import { Color } from "./Color.js";
 import { hexString } from "./hexString.js";
 
 test("analogous of #336699 returns array of 3 colors", () => {

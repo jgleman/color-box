@@ -1,4 +1,4 @@
-import { RGBColor } from "../types.js";
+import type { RGBColor } from "../types.js";
 import {
   clamp,
   isNumberOrPercentage,

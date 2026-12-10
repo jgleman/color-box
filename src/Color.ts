@@ -1,18 +1,18 @@
-import {
-  RGBColor,
-  HSLColor,
-  ColorType,
-  isRGBColor,
-  isHSLColor,
-} from "./types.js";
 import { hexToRGB } from "./internal/hexToRGB.js";
-import { rgbToHSL } from "./internal/rgbToHSL.js";
-import { rgbToHex } from "./internal/rgbToHex.js";
 import { hslToRGB } from "./internal/hslToRGB.js";
-import { parseHSL } from "./internal/parseHSL.js";
-import { parseRGB } from "./internal/parseRGB.js";
 import { isValidHex } from "./internal/isValidHex.js";
 import { namedColors } from "./internal/namedColors.js";
+import { parseHSL } from "./internal/parseHSL.js";
+import { parseRGB } from "./internal/parseRGB.js";
+import { rgbToHex } from "./internal/rgbToHex.js";
+import { rgbToHSL } from "./internal/rgbToHSL.js";
+import {
+  type ColorType,
+  type HSLColor,
+  isHSLColor,
+  isRGBColor,
+  type RGBColor,
+} from "./types.js";
 
 // CSS function names are case-insensitive. Anchored at both ends so text after the closing
 // parenthesis makes the color invalid rather than being silently ignored.

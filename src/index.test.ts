@@ -1,9 +1,9 @@
-import { expect, test } from "@jest/globals";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cwd } from "node:process";
+import { expect, test } from "vitest";
 
-// Jest runs from the project root (jest.config.ts sits there).
+// Vitest runs from the project root (vitest.config.ts sits there).
 const SRC_DIR = join(cwd(), "src");
 
 // Every public module in src/ (one function or class per file) must be re-exported from

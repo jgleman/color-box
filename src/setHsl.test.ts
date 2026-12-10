@@ -1,7 +1,7 @@
-import { expect, test } from "@jest/globals";
+import { expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { setHsl } from "./setHsl.js";
 import { hexString } from "./hexString.js";
+import { setHsl } from "./setHsl.js";
 
 test("set hue of 100 should return #559933", () => {
   const color = new Color("#336699");
@@ -71,19 +71,9 @@ test("set lightness of 1 should return #010304", () => {
   expect(hexString(setHsl(color, { l: 1 }))).toBe("#010304");
 });
 
-test("set lightness of 1 should return #010304", () => {
-  const color = new Color("#336699");
-  expect(hexString(setHsl(color, { l: 1.0 }))).toBe("#010304");
-});
-
 test("set lightness of 100% (string) should return #FFFFFF", () => {
   const color = new Color("#336699");
   expect(hexString(setHsl(color, { l: "100%" }))).toBe("#ffffff");
-});
-
-test("set lightness of 0 should return #000000", () => {
-  const color = new Color("#336699");
-  expect(hexString(setHsl(color, { l: 0 }))).toBe("#000000");
 });
 
 test("set lightness of 101 should thow an error", () => {
@@ -118,11 +108,6 @@ test("set saturation of 101 should thow an error", () => {
 test("set saturation of 1 should return #656667", () => {
   const color = new Color("#336699");
   expect(hexString(setHsl(color, { s: 1 }))).toBe("#656667");
-});
-
-test("set saturation of 1 should return #656667", () => {
-  const color = new Color("#336699");
-  expect(hexString(setHsl(color, { s: 1.0 }))).toBe("#656667");
 });
 
 test("set saturation of 100% (string) should return #0066CC", () => {

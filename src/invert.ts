@@ -1,6 +1,6 @@
-import { RGBColor } from "./types.js";
 import { Color } from "./Color.js";
 import { isColorValid } from "./isColorValid.js";
+import type { RGBColor } from "./types.js";
 
 /**
  *

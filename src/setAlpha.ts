@@ -1,7 +1,7 @@
 import { Color } from "./Color.js";
-import { RGBColor } from "./types.js";
 import { handlePercentInput } from "./internal/handlePercentInput.js";
 import { isColorValid } from "./isColorValid.js";
+import type { RGBColor } from "./types.js";
 /**
  * Set the alpha value for a color to a specific value.
  *
@@ -15,7 +15,7 @@ import { isColorValid } from "./isColorValid.js";
 export function setAlpha(color: Color, alpha: number | string): Color {
   if (!isColorValid(color)) throw new Error("Invalid Color");
   const validate = typeof alpha === "string" ? parseFloat(alpha) : alpha;
-  if (isNaN(validate) || validate < 0 || validate > 100) {
+  if (Number.isNaN(validate) || validate < 0 || validate > 100) {
     throw new Error("Alpha must be between 0 and 100");
   }
 

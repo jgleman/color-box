@@ -1,7 +1,7 @@
-import { expect, test } from "@jest/globals";
+import { expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { setSaturation } from "./setSaturation.js";
 import { hexString } from "./hexString.js";
+import { setSaturation } from "./setSaturation.js";
 
 test("set saturation of 32 should return #456687", () => {
   const color = new Color("#336699");
@@ -28,11 +28,6 @@ test("set saturation of 101 should thow an error", () => {
 test("set saturation of 1 should return #656667", () => {
   const color = new Color("#336699");
   expect(hexString(setSaturation(color, 1))).toBe("#656667");
-});
-
-test("set saturation of 1 should return #656667", () => {
-  const color = new Color("#336699");
-  expect(hexString(setSaturation(color, 1.0))).toBe("#656667");
 });
 
 test("set saturation of 100% (string) should return #0066CC", () => {

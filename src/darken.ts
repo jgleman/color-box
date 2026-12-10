@@ -1,6 +1,6 @@
-import { HSLColor } from "./types.js";
 import { Color } from "./Color.js";
 import { isColorValid } from "./isColorValid.js";
+import type { HSLColor } from "./types.js";
 
 /**
  * Darken a color by the specified amount.

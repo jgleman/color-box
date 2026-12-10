@@ -1,6 +1,6 @@
 import { Color } from "./Color.js";
-import { RGBColor } from "./types.js";
 import { isColorValid } from "./isColorValid.js";
+import type { RGBColor } from "./types.js";
 
 /**
  * Mix two colors together by a specified weight
@@ -44,7 +44,7 @@ export function mix(color1: Color, color2: Color, weight: number = 50): Color {
   // If weight-by-distance == -1, let combined-weight1 be normal-weight.
   // else Let weight-distance-sum be normal-weight + alpha-distance.
   // Let combined-weight1 be weight-distance-sum / (1 + weight-by-distance).
-  let combinedWeight1 =
+  const combinedWeight1 =
     weightByDistance === -1
       ? normalWeight
       : (normalWeight + alphaDistance) / (1 + weightByDistance);

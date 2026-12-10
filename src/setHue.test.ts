@@ -1,7 +1,7 @@
-import { expect, test } from "@jest/globals";
+import { expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { setHue } from "./setHue.js";
 import { hexString } from "./hexString.js";
+import { setHue } from "./setHue.js";
 
 test("set hue of 100 should return #559933", () => {
   const color = new Color("#336699");

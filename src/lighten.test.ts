@@ -1,7 +1,7 @@
-import { expect, test } from "@jest/globals";
+import { expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { lighten } from "./lighten.js";
 import { hexString } from "./hexString.js";
+import { lighten } from "./lighten.js";
 
 const color = new Color("#ff0000");
 

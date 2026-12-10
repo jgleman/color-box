@@ -1,7 +1,7 @@
 import { Color } from "./Color.js";
-import { HSLColor } from "./types.js";
 import { handlePercentInput } from "./internal/handlePercentInput.js";
 import { isColorValid } from "./isColorValid.js";
+import type { HSLColor } from "./types.js";
 /**
  * Set the saturation value for a color to a specific value.
  *
@@ -20,7 +20,7 @@ export function setSaturation(
   if (!isColorValid(color)) throw new Error("Invalid Color");
   const validate =
     typeof saturation === "string" ? parseFloat(saturation) : saturation;
-  if (isNaN(validate) || validate < 0 || validate > 100) {
+  if (Number.isNaN(validate) || validate < 0 || validate > 100) {
     throw new Error("Saturation must be between 0 and 100");
   }
 

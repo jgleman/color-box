@@ -1,6 +1,6 @@
 import { Color } from "./Color.js";
-import { HSLColor } from "./types.js";
 import { isColorValid } from "./isColorValid.js";
+import type { HSLColor } from "./types.js";
 /**
  * Set the hue value for a color to a specific value.
  *

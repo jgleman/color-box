@@ -1,7 +1,7 @@
 import { Color } from "./Color.js";
-import { HSLColor } from "./types.js";
-import { isColorValid } from "./isColorValid.js";
 import { handlePercentInput } from "./internal/handlePercentInput.js";
+import { isColorValid } from "./isColorValid.js";
+import type { HSLColor } from "./types.js";
 
 /**
  * Set the HSL values for a color to a specific values.
@@ -26,7 +26,7 @@ export function setHsl(
 
   if (typeof h !== "undefined") {
     const vh = typeof h === "string" ? parseFloat(h) : h;
-    if (isNaN(vh) || vh < 0 || vh > 360) {
+    if (Number.isNaN(vh) || vh < 0 || vh > 360) {
       throw new Error("Hue must be between 0 and 360");
     }
     asHSL.h = vh;
@@ -34,14 +34,14 @@ export function setHsl(
 
   if (typeof l !== "undefined") {
     const vl = typeof l === "string" ? parseFloat(l) : l;
-    if (isNaN(vl) || vl < 0 || vl > 100) {
+    if (Number.isNaN(vl) || vl < 0 || vl > 100) {
       throw new Error("Lightness must be between 0 and 100");
     }
     asHSL.l = handlePercentInput(l);
   }
   if (typeof s !== "undefined") {
     const vs = typeof s === "string" ? parseFloat(s) : s;
-    if (isNaN(vs) || vs < 0 || vs > 100) {
+    if (Number.isNaN(vs) || vs < 0 || vs > 100) {
       throw new Error("Saturation must be between 0 and 100");
     }
     asHSL.s = handlePercentInput(s);

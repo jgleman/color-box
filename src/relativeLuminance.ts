@@ -1,4 +1,4 @@
-import { Color } from "./Color.js";
+import type { Color } from "./Color.js";
 import { isColorValid } from "./isColorValid.js";
 /**
  * Implementation of http://www.w3.org/TR/WCAG20/#relativeluminancedef
@@ -11,9 +11,9 @@ export function relativeLuminance(color: Color): number {
   const g = color.rgb.g / 255;
   const b = color.rgb.b / 255;
 
-  const R = r <= 0.03928 ? r / 12.92 : Math.pow((r + 0.055) / 1.055, 2.4);
-  const G = g <= 0.03928 ? g / 12.92 : Math.pow((g + 0.055) / 1.055, 2.4);
-  const B = b <= 0.03928 ? b / 12.92 : Math.pow((b + 0.055) / 1.055, 2.4);
+  const R = r <= 0.03928 ? r / 12.92 : ((r + 0.055) / 1.055) ** 2.4;
+  const G = g <= 0.03928 ? g / 12.92 : ((g + 0.055) / 1.055) ** 2.4;
+  const B = b <= 0.03928 ? b / 12.92 : ((b + 0.055) / 1.055) ** 2.4;
 
   return 0.2126 * R + 0.7152 * G + 0.0722 * B;
 }

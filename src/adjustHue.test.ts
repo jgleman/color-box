@@ -1,8 +1,8 @@
-import { expect, test } from "@jest/globals";
-
-import { Color } from "./Color.js";
+import { expect, test } from "vitest";
 import { adjustHue } from "./adjustHue.js";
+import { Color } from "./Color.js";
 import { hexString } from "./hexString.js";
+
 //
 
 test("adjust hue of 336699 by adding 100, result should be #993388", () => {
@@ -53,7 +53,7 @@ test("color is not valid, result should be error", () => {
     hexString(adjustHue(color, 540));
   }).toThrow("Invalid Color");
 });
-test("color is not valid, result should be error", () => {
+test("called with no arguments, result should be error", () => {
   expect(() => {
     //@ts-expect-error expects two arguments
     hexString(adjustHue());

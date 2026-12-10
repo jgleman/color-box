@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, v3.0]
   pull_request:
-    branches: [main]
+    branches: [main, v3.0]
 
 jobs:
   ci:
@@ -13,8 +13,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx eslint .
+      - run: npx biome ci .
+      - run: npm run typecheck
       - run: npm test

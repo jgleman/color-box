@@ -1,6 +1,6 @@
-import { HSLColor } from "./types.js";
 import { Color } from "./Color.js";
 import { isColorValid } from "./isColorValid.js";
+import type { HSLColor } from "./types.js";
 
 /**
  * Returns a gray color with the same lightness as the provided color.
