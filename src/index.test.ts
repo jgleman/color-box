@@ -9,6 +9,8 @@ test("index.ts exports exactly the public runtime API", () => {
     "Color",
     "ColorParseError",
     "adjustHue",
+    "analogous",
+    "complement",
     "contrast",
     "convert",
     "darken",
@@ -22,6 +24,7 @@ test("index.ts exports exactly the public runtime API", () => {
     "hexString",
     "hslString",
     "inGamut",
+    "invert",
     "lighten",
     "parseColor",
     "readableColor",
@@ -30,6 +33,8 @@ test("index.ts exports exactly the public runtime API", () => {
     "saturate",
     "setAlpha",
     "setChannel",
+    "splitComplement",
     "toGamut",
+    "triadic",
   ]);
 });
