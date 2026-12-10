@@ -10,9 +10,8 @@
   "typeDeclarationFormat": "table",
   "treatWarningsAsErrors": true,
   // Referenced by public signatures but deliberately not part of the API:
-  // ColorRecord is the plain shape Color implements (its fields are documented
-  // on Color), colorSpaces is the registry behind the ColorSpaceId and
+  // colorSpaces is the registry behind the ColorSpaceId and
   // ColorSpaceChannels types, and PolarSpaceId is the "hsl" | "hwb" | "lch" |
   // "oklch" union that gates MixOptions.hue (documented there).
-  "intentionallyNotExported": ["ColorRecord", "colorSpaces", "PolarSpaceId"]
+  "intentionallyNotExported": ["colorSpaces", "PolarSpaceId"]
 }

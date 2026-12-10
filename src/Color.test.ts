@@ -1,7 +1,8 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 import { Color } from "./Color.js";
 import { ColorParseError } from "./ColorParseError.js";
 import { serialize } from "./internal/serialize.js";
+import type { ColorSpaceId } from "./spaces/index.js";
 
 describe("new Color(string)", () => {
   test("keeps the exact coords of a parsed string", () => {
@@ -189,5 +190,55 @@ describe("toString", () => {
     expect(new Color("srgb", [1, null, 0], null).toString()).toBe(
       "rgb(255 none 0 / none)",
     );
+  });
+});
+
+// Type tests: checked by `npm run typecheck`, which also fails on an unused
+// `ts-expect-error` directive.
+describe("constructor types", () => {
+  test("new Color(string) is an unspecialised Color", () => {
+    const parsed = new Color("red");
+    expectTypeOf(parsed).toEqualTypeOf<Color>();
+    expectTypeOf(parsed).toEqualTypeOf<Color<ColorSpaceId>>();
+    const anyColor: Color = new Color("oklch(0.7 0.2 180)");
+    expect(anyColor.space).toBe("oklch");
+  });
+
+  test("new Color(string) does not take its space from the assignment", () => {
+    // @ts-expect-error the string could be any space, so not Color<"srgb">
+    const claimed: Color<"srgb"> = new Color("oklch(0.7 0.2 180)");
+    expect(claimed.space).toBe("oklch");
+  });
+
+  test("new Color(space, coords) is a Color of that space", () => {
+    const srgb = new Color("srgb", [1, 0, 0]);
+    expectTypeOf(srgb).toEqualTypeOf<Color<"srgb">>();
+    expectTypeOf(srgb.space).toEqualTypeOf<"srgb">();
+    expectTypeOf(new Color("oklch", [0.5, 0.1, 30], null)).toEqualTypeOf<
+      Color<"oklch">
+    >();
+    // @ts-expect-error an srgb color is not an hsl color
+    const hsl: Color<"hsl"> = new Color("srgb", [1, 0, 0]);
+    expect(hsl.space).toBe("srgb");
+  });
+
+  test("a specialised Color is assignable to Color", () => {
+    const srgb: Color<"srgb"> = new Color("srgb", [1, 0, 0]);
+    expectTypeOf(srgb).toExtend<Color>();
+    expectTypeOf<Color>().not.toExtend<Color<"srgb">>();
+  });
+
+  test("an unknown space is a compile-time error", () => {
+    const build = () =>
+      // @ts-expect-error "xyz" is a parse alias, not a ColorSpaceId
+      new Color("xyz", [0, 0, 0]);
+    expect(build).toThrow(TypeError);
+  });
+
+  test("instanceof Color narrows unknown values", () => {
+    const value: unknown = new Color("red");
+    if (!(value instanceof Color)) throw new Error("expected a Color");
+    expectTypeOf(value).toExtend<Color>();
+    expect(value.space).toBe("srgb");
   });
 });

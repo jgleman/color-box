@@ -11,17 +11,19 @@ import type { PolarSpaceId } from "./spaces/powerless.js";
 export type { HueInterpolation };
 
 /**
- * Options for `mix`. `hue` is only accepted when `space` is a polar space
- * (hsl, hwb, lch, oklch), as in CSS `<color-interpolation-method>`.
+ * Options for `mix` with an interpolation space. `space` is required: it
+ * sets the type of the result (without options, `mix` uses oklab). `hue` is
+ * only accepted when `space` is a polar space (hsl, hwb, lch, oklch), as in
+ * CSS `<color-interpolation-method>`.
  *
  * @typeParam Space - the interpolation space
  */
 export interface MixOptions<Space extends ColorSpaceId = ColorSpaceId> {
-  /** The interpolation space, and the space of the result. Default oklab. */
-  readonly space?: Space;
+  /** The interpolation space, and the space of the result. */
+  readonly space: Space;
   /**
    * How hues are interpolated (CSS Color 4 §13.6). Default `"shorter"`.
-   * Typed `never` unless `space` is a single polar space.
+   * Typed `never` unless `Space` is polar (or a union of polar spaces).
    */
   readonly hue?: [Space] extends [PolarSpaceId] ? HueInterpolation : never;
 }
@@ -93,11 +95,41 @@ function checkOptions(options: unknown): {
  * or 0, where it equals that color converted (with any `none` channel
  * filled from the other color). Nothing is gamut-mapped.
  *
+ * This form, with no options or options without a `space`, mixes in oklab
+ * (the CSS default) and does not accept `hue`, as oklab is not polar.
+ *
  * @param a - the first color
  * @param b - the second color
  * @param weight - percentage (0-100) of `a` in the result; default 50
- * @param options - `space` (default `"oklab"`) and, for hsl, hwb, lch and
- *   oklch only, `hue` (default `"shorter"`)
+ * @param options - optional; `{}` and `{ space: undefined }` mean oklab
+ * @returns a new color in oklab
+ * @throws TypeError when `a` or `b` is not a `Color`, or `weight` is not a
+ *   number
+ * @throws RangeError when `weight` is outside 0-100 or not finite, or a
+ *   conversion result is not finite
+ *
+ * @example
+ * mix(new Color("red"), new Color("blue"), 25);
+ * // 25% red, 75% blue, in oklab
+ */
+export function mix(
+  a: Color,
+  b: Color,
+  weight?: number,
+  options?: { readonly space?: undefined; readonly hue?: undefined },
+): Color<"oklab">;
+/**
+ * Mix two colors in `options.space`, as CSS
+ * `color-mix(in <space> <hue> hue, a <weight>%, b)` does, with the same
+ * CSS Color 4 §13 interpolation as the oklab form. The result is in
+ * `options.space`; nothing is gamut-mapped.
+ *
+ * @param a - the first color
+ * @param b - the second color
+ * @param weight - percentage (0-100) of `a` in the result; `undefined`
+ *   for the default 50
+ * @param options - `space` and, for hsl, hwb, lch and oklch only, `hue`
+ *   (default `"shorter"`)
  * @returns a new color in `options.space`
  * @throws TypeError when `a` or `b` is not a `Color`, `weight` is not a
  *   number, the space or hue method is unknown, or `hue` is given for a
@@ -109,12 +141,21 @@ function checkOptions(options: unknown): {
  * mix(new Color("red"), new Color("blue"), 25, { space: "oklch" });
  * // 25% red, 75% blue, in oklch
  */
-export function mix<Space extends ColorSpaceId = "oklab">(
+export function mix<Space extends ColorSpaceId>(
+  a: Color,
+  b: Color,
+  weight: number | undefined,
+  options: MixOptions<Space>,
+): Color<Space>;
+// Overloads rather than a defaulted type parameter: with
+// `mix<Space = "oklab">(..., options?: MixOptions<Space>)`, a call without
+// options takes `Space` from the variable it is assigned to.
+export function mix(
   a: Color,
   b: Color,
   weight: number = DEFAULT_WEIGHT,
-  options?: MixOptions<Space>,
-): Color<Space> {
+  options?: MixOptions | { readonly space?: undefined },
+): Color {
   assertColor(a, "a");
   assertColor(b, "b");
   const percent = checkWeight(weight);
@@ -122,5 +163,5 @@ export function mix<Space extends ColorSpaceId = "oklab">(
   // §13.2: progress is "the amount of the second color".
   const progress = (MAX_WEIGHT - percent) / MAX_WEIGHT;
   const result = interpolate(a, b, progress, space, hue);
-  return new Color(space as Space, result.coords, result.alpha);
+  return new Color(space, result.coords, result.alpha);
 }

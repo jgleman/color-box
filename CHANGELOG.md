@@ -17,6 +17,7 @@ A clean break. `Color` now holds any CSS Color 4 color exactly, in its own color
 - **`getChannel`** and **`setChannel`** — read or set any channel in any space, with per-space channel names checked by TypeScript
 - **`formatColor`** — write a color in any space with a chosen precision. `color.toString()` and template literals use the defaults
 - **`mix` options** — interpolation `space` and, for polar spaces, `hue` method (`shorter`, `longer`, `increasing`, `decreasing`)
+- **Typed color spaces** — `Color<Space>` records the space where it is known: `new Color("srgb", coords)` is a `Color<"srgb">`, `convert(c, "oklch")` a `Color<"oklch">`, adjusters keep the input's type, and `mix` returns `Color<"oklab">` without options or the type of `options.space` (which `MixOptions` requires). `new Color(string)`, `parseColor` and `readableColor` return a plain `Color`, whose space is only known at run time
 - **Size budget** — the bundle size is checked in CI
 
 ### Breaking Changes
@@ -92,7 +93,8 @@ A clean break. `Color` now holds any CSS Color 4 color exactly, in its own color
 #### Requirements
 
 - Node.js 24 or later (`engines.node` is `>=24`).
-- **ESM only.** The CommonJS build (`dist/index.cjs`) is gone. On Node 24, `require("@jgleman/color-box")` still works because Node loads ES modules through `require()`; bundlers consume ESM directly. Shipping one build means only one copy of `Color` can ever load, so colors are never rejected for coming from the "other" build. Tools with their own module loader (for example Jest without its ESM support) need ESM enabled.
+- **ESM only.** The CommonJS build (`dist/index.cjs`) is gone. On Node 24, `require("@jgleman/color-box")` still works because Node loads ES modules through `require()`; bundlers consume ESM directly. Tools with their own module loader (for example Jest without its ESM support) need ESM enabled.
+- **Colors from another copy are accepted.** With more than one copy of the package installed (a nested `node_modules`, a bundled dependency), every function accepts a `Color` made by any 3.x copy: colors carry a brand that the functions check, instead of `instanceof Color`. `instanceof Color` in your own code is still only true for colors from the same copy.
 
 ## 2.0.4
 
