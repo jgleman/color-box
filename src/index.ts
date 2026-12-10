@@ -18,6 +18,7 @@ export * from "./hslString.js";
 export * from "./inGamut.js";
 export * from "./invert.js";
 export * from "./lighten.js";
+export * from "./mix.js";
 export * from "./parseColor.js";
 export * from "./readableColor.js";
 export * from "./relativeLuminance.js";

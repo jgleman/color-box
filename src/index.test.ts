@@ -26,6 +26,7 @@ test("index.ts exports exactly the public runtime API", () => {
     "inGamut",
     "invert",
     "lighten",
+    "mix",
     "parseColor",
     "readableColor",
     "relativeLuminance",
