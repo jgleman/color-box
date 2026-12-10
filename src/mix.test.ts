@@ -1,7 +1,7 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 import { Color } from "./Color.js";
 import { convert } from "./convert.js";
-import { mix } from "./mix.js";
+import { type MixOptions, mix } from "./mix.js";
 import type { ColorSpaceId } from "./spaces/index.js";
 
 function expectClose(
@@ -156,10 +156,12 @@ describe("mix: errors", () => {
   });
 
   test("hue is rejected for rectangular spaces, at compile time", () => {
-    const inSrgb = () =>
-      // @ts-expect-error hue needs a polar space
-      mix(red, yellow, 50, { space: "srgb", hue: "longer" });
-    expect(inSrgb).toThrow(TypeError);
+    for (const space of ["srgb", "lab", "oklab", "xyz-d65"] as const) {
+      const rectangular = () =>
+        // @ts-expect-error hue needs a polar space
+        mix(red, yellow, 50, { space, hue: "longer" });
+      expect(rectangular).toThrow(TypeError);
+    }
     // @ts-expect-error the default space, oklab, is not polar
     expect(() => mix(red, yellow, 50, { hue: "longer" })).toThrow(TypeError);
   });
@@ -181,5 +183,120 @@ describe("mix: errors", () => {
     expect(() =>
       loose(red, yellow, 50, { space: "oklch", hue: "shortest" }),
     ).toThrow(TypeError);
+  });
+});
+
+// Type tests: checked by `npm run typecheck`, which also fails on an unused
+// `ts-expect-error` directive. Each call also runs, to pin the runtime space.
+describe("mix: result and option types", () => {
+  test("without a space the result is oklab", () => {
+    const noOptions = mix(red, yellow);
+    const noSpace = mix(red, yellow, 50, {});
+    const undefinedSpace = mix(red, yellow, 50, { space: undefined });
+    const undefinedOptions = mix(red, yellow, 50, undefined);
+    expectTypeOf(noOptions).toEqualTypeOf<Color<"oklab">>();
+    expectTypeOf(mix(red, yellow, 25)).toEqualTypeOf<Color<"oklab">>();
+    expectTypeOf(noSpace).toEqualTypeOf<Color<"oklab">>();
+    expectTypeOf(undefinedSpace).toEqualTypeOf<Color<"oklab">>();
+    expectTypeOf(undefinedOptions).toEqualTypeOf<Color<"oklab">>();
+    for (const result of [
+      noOptions,
+      noSpace,
+      undefinedSpace,
+      undefinedOptions,
+    ]) {
+      expect(result.space).toBe("oklab");
+    }
+  });
+
+  test("without a space the result type is not taken from the assignment", () => {
+    // @ts-expect-error mix without a space returns oklab, not hsl
+    const noOptions: Color<"hsl"> = mix(red, yellow);
+    // @ts-expect-error mix without a space returns oklab, not hsl
+    const noSpace: Color<"hsl"> = mix(red, yellow, 50, {});
+    expect(noOptions.space).toBe("oklab");
+    expect(noSpace.space).toBe("oklab");
+  });
+
+  test("an explicit type argument cannot replace the space option", () => {
+    // @ts-expect-error the space must be passed in options
+    const claimed = mix<"hsl">(red, yellow);
+    expect(claimed.space).toBe("oklab");
+  });
+
+  test("with a space the result is in that space", () => {
+    const inSrgb = mix(red, yellow, 50, { space: "srgb" });
+    const inHsl = mix(red, yellow, 50, { space: "hsl" });
+    const defaultWeight = mix(red, yellow, undefined, { space: "lab" });
+    expectTypeOf(inSrgb).toEqualTypeOf<Color<"srgb">>();
+    expectTypeOf(inHsl).toEqualTypeOf<Color<"hsl">>();
+    expectTypeOf(defaultWeight).toEqualTypeOf<Color<"lab">>();
+    expect(inSrgb.space).toBe("srgb");
+    expect(inHsl.space).toBe("hsl");
+    expect(defaultWeight.space).toBe("lab");
+    // @ts-expect-error the space option, not the assignment, sets the space
+    const mismatched: Color<"hsl"> = mix(red, yellow, 50, { space: "srgb" });
+    expect(mismatched.space).toBe("srgb");
+  });
+
+  test("hue is accepted for every polar space", () => {
+    for (const space of ["hsl", "hwb", "lch", "oklch"] as const) {
+      const result = mix(red, yellow, 50, { space, hue: "longer" });
+      expect(result.space).toBe(space);
+    }
+    expectTypeOf(
+      mix(red, yellow, 50, { space: "hwb", hue: "decreasing" }),
+    ).toEqualTypeOf<Color<"hwb">>();
+  });
+
+  test("a space chosen at run time gives an unspecialised Color", () => {
+    const spaces: readonly ColorSpaceId[] = ["srgb", "oklch"];
+    for (const space of spaces) {
+      const result = mix(red, yellow, 50, { space });
+      expectTypeOf(result).toEqualTypeOf<Color>();
+      expect(result.space).toBe(space);
+      // @ts-expect-error the space might not be polar
+      const withHue = () => mix(red, yellow, 50, { space, hue: "longer" });
+      if (space === "oklch") expect(withHue().space).toBe("oklch");
+      else expect(withHue).toThrow(TypeError);
+    }
+  });
+
+  test("an unknown space is a compile-time error", () => {
+    // @ts-expect-error "nope" is not a ColorSpaceId
+    expect(() => mix(red, yellow, 50, { space: "nope" })).toThrow(TypeError);
+  });
+});
+
+describe("MixOptions", () => {
+  test("a specific space must be named", () => {
+    // @ts-expect-error space is required: without it mix uses oklab
+    const missing: MixOptions<"hsl"> = { hue: "longer" };
+    expect(() => mix(red, yellow, 50, missing)).toThrow(TypeError);
+    // @ts-expect-error space is required
+    const empty: MixOptions = {};
+    expect(mix(red, yellow, 50, empty).space).toBe("oklab");
+  });
+
+  test("hue is allowed only for polar spaces", () => {
+    const polar: MixOptions<"hsl"> = { space: "hsl", hue: "longer" };
+    expectTypeOf(mix(red, yellow, 50, polar)).toEqualTypeOf<Color<"hsl">>();
+    expect(mix(red, yellow, 50, polar).space).toBe("hsl");
+    const polarUnion: MixOptions<"hsl" | "lch"> = {
+      space: "lch",
+      hue: "longer",
+    };
+    expect(mix(red, yellow, 50, polarUnion).space).toBe("lch");
+    // @ts-expect-error srgb is not polar
+    const rectangular: MixOptions<"srgb"> = { space: "srgb", hue: "longer" };
+    expect(() => mix(red, yellow, 50, rectangular)).toThrow(TypeError);
+    // @ts-expect-error srgb in the union is not polar
+    const mixed: MixOptions<"hsl" | "srgb"> = { space: "hsl", hue: "longer" };
+    expect(mix(red, yellow, 50, mixed).space).toBe("hsl");
+  });
+
+  test("hue is undefined-only without a polar space", () => {
+    const noHue: MixOptions = { space: "srgb", hue: undefined };
+    expect(mix(red, yellow, 50, noHue).space).toBe("srgb");
   });
 });

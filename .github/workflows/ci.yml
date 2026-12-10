@@ -21,4 +21,5 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run size
+      - run: npm run pack:check
       - run: npm run docs:build

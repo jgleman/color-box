@@ -190,3 +190,9 @@ Node.js 24 or later. The package is ESM only, with type declarations.
 CommonJS code on Node 24 can still `require("@jgleman/color-box")`, because
 Node loads ES modules through `require()`. Tools with their own module loader
 (for example Jest without its ESM support) need to be configured for ESM.
+
+If more than one copy of the package is installed (for example a version
+nested in another dependency's `node_modules`, or bundled into it), every
+function accepts a `Color` made by any 3.x copy: colors are recognised by a
+brand, not by `instanceof`. In your own code, `instanceof Color` is only true
+for colors made by the same copy.

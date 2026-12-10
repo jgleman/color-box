@@ -260,6 +260,55 @@ describe("rgb()", () => {
   });
 });
 
+describe("surrounding whitespace kinds", () => {
+  const RED = { space: "srgb", coords: [1, 0, 0], alpha: 1 };
+
+  test.each([
+    ["space", " "],
+    ["tab", "\t"],
+    ["line feed", "\n"],
+    ["carriage return", "\r"],
+    ["form feed", "\f"],
+  ])("trims %s on either side", (_name, space) => {
+    expect(parsed(`${space}red`)).toEqual(RED);
+    expect(parsed(`red${space}`)).toEqual(RED);
+    expect(parsed(`${space}${space}rgb(255 0 0)${space}${space}`)).toEqual(RED);
+  });
+
+  test.each([
+    ["no-break space", " "],
+    ["vertical tab", "\v"],
+    ["byte order mark", "﻿"],
+    ["line separator", " "],
+    ["en space", " "],
+  ])("does not trim %s", (_name, space) => {
+    expect(parseColor(`${space}red`)).toBeNull();
+    expect(parseColor(`red${space}`)).toBeNull();
+    expect(parseColor(`${space}rgb(255 0 0)`)).toBeNull();
+    expect(parseColor(`rgb(255 0 0)${space}`)).toBeNull();
+  });
+});
+
+describe("very large input", () => {
+  // A quadratic trim makes this take minutes, which is the regression guard;
+  // no wall-clock assertion, those are flaky.
+  const HUGE = 1_000_000;
+  const spaces = " ".repeat(HUGE);
+
+  test("parses a million spaces inside and around rgb()", () => {
+    expect(parsed(`${spaces}rgb(255${spaces}0${spaces}0)${spaces}`)).toEqual({
+      space: "srgb",
+      coords: [1, 0, 0],
+      alpha: 1,
+    });
+  });
+
+  test("rejects a million spaces around invalid text", () => {
+    expect(parseColor(`${spaces}x${spaces}x${spaces}`)).toBeNull();
+    expect(parseColor(spaces)).toBeNull();
+  });
+});
+
 describe("hsl() and hwb() store their own coords", () => {
   test.each([
     ["hsl(120 30% 50%)", [120, 30, 50], 1],
