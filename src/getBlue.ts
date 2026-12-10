@@ -11,6 +11,9 @@ import { getRgb } from "./getRgb.js";
  * * raw. Raw is the internal color object values, with no rounding
  * @returns the blue value of the color
  */
-export function getBlue(color: Color, mode: "decimal" | "percentage" | "raw" = "decimal"): number {
+export function getBlue(
+  color: Color,
+  mode: "decimal" | "percentage" | "raw" = "decimal",
+): number {
   return getRgb(color, mode).b;
 }
