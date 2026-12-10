@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.4
+
+### Bug Fix
+
+- Fixed `setHsl` not being exported from the package. It existed and was documented, but `import { setHsl } from "@jgleman/color-box"` failed and its API docs page returned a 404. Added a test that every public module is exported.
+
 ## 2.0.3
 
 ### Bug Fixes
