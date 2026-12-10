@@ -56,7 +56,7 @@ function route(
 }
 
 /** CSS `none` converts as 0 (§4.4 "missing color components"). */
-function noneAsZero(coords: ChannelTuple): NumericTuple {
+export function noneAsZero(coords: ChannelTuple): NumericTuple {
   return [coords[0] ?? 0, coords[1] ?? 0, coords[2] ?? 0];
 }
 
