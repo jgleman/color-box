@@ -65,7 +65,10 @@ export default defineConfig({
             items: [
               { text: "analogous", link: "/api/functions/analogous" },
               { text: "complement", link: "/api/functions/complement" },
-              { text: "splitComplement", link: "/api/functions/splitComplement" },
+              {
+                text: "splitComplement",
+                link: "/api/functions/splitComplement",
+              },
               { text: "triadic", link: "/api/functions/triadic" },
             ],
           },

@@ -1,6 +1,6 @@
 {
   "name": "@jgleman/color-box",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "Another JavaScript/TypeScript Color Utility Library",
   "type": "module",
   "main": "dist/index.cjs",
@@ -50,6 +50,7 @@
   },
   "homepage": "https://github.com/jgleman/color-box#readme",
   "devDependencies": {
+    "@eslint/js": "^9.37.0",
     "@jest/globals": "^30.2.0",
     "@typescript-eslint/eslint-plugin": "^8.45.0",
     "@typescript-eslint/parser": "^8.45.0",

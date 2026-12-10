@@ -15,7 +15,7 @@ import { isColorValid } from "./isColorValid.js";
 
 export function setSaturation(
   color: Color,
-  saturation: number | string
+  saturation: number | string,
 ): Color {
   if (!isColorValid(color)) throw new Error("Invalid Color");
   const validate =
