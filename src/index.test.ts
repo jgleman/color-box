@@ -8,6 +8,7 @@ test("index.ts exports exactly the public runtime API", () => {
   expect(Object.keys(api).sort()).toEqual([
     "Color",
     "ColorParseError",
+    "contrast",
     "convert",
     "deltaEOK",
     "equals",
@@ -18,6 +19,8 @@ test("index.ts exports exactly the public runtime API", () => {
     "hslString",
     "inGamut",
     "parseColor",
+    "readableColor",
+    "relativeLuminance",
     "rgbString",
     "setAlpha",
     "setChannel",

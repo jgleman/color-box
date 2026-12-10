@@ -1,5 +1,6 @@
 export * from "./Color.js";
 export * from "./ColorParseError.js";
+export * from "./contrast.js";
 export * from "./convert.js";
 export * from "./deltaEOK.js";
 export * from "./equals.js";
@@ -10,6 +11,8 @@ export * from "./hexString.js";
 export * from "./hslString.js";
 export * from "./inGamut.js";
 export * from "./parseColor.js";
+export * from "./readableColor.js";
+export * from "./relativeLuminance.js";
 export * from "./rgbString.js";
 export * from "./setAlpha.js";
 export * from "./setChannel.js";
