@@ -31,7 +31,8 @@
     "build": "npm run clean:dist && npm run test && pkgroll --target-es2020",
     "watch": "pkgroll --watch --target-es2020",
     "docs:dev": "vitepress dev docs",
-    "docs:build": "typedoc && vitepress build docs",
+    "docs:check": "node scripts/check-docs-sidebar.mjs",
+    "docs:build": "typedoc && npm run docs:check && vitepress build docs",
     "docs:preview": "vitepress preview docs"
   },
   "repository": {

@@ -15,7 +15,7 @@ import { deltaEOK as deltaEOKRecords } from "./internal/gamut.js";
  * @throws RangeError when a conversion is not finite
  *
  * @example
- * deltaEOK(new Color("#ff0000"), new Color("#ff0101")); // about 0.003
+ * deltaEOK(new Color("#ff0000"), new Color("#ff0101")); // about 0.0003
  */
 export function deltaEOK(a: Color, b: Color): number {
   assertColor(a, "a");

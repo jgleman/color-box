@@ -128,8 +128,8 @@ export class Color<Space extends ColorSpaceId = ColorSpaceId>
 
   /**
    * The color as a CSS string at the default precision, so template
-   * literals work. See `toString(color, options)` for control over the space
-   * and precision.
+   * literals work. See `formatColor(color, options)` for control over the
+   * space and precision.
    *
    * @throws RangeError when a conversion needed to write it is not finite
    */

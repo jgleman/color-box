@@ -1,23 +1,29 @@
 # color-box
 
-A JavaScript/TypeScript Color Utility Library (inspired by [date-fns](https://date-fns.org)).
+A JavaScript/TypeScript color library for CSS Color 4, with color manipulation
+in OKLCH (inspired by [date-fns](https://date-fns.org)).
 
 [Demo Website](https://jgleman.com/color-box/) (work in progress) | [Documentation](https://jgleman.github.io/color-box/)
 
 ### About
 
-This library aims to work like date-fns does for dates, but for colors. This
-library provides a basic Color object which is then passed to the utility
-functions. Any utility function that changes the passed in color, does so
-immutably, returning a new color. Another goal is for any color manipulation
-functions to match the [Sass spec](https://github.com/sass/sass-spec) where it
-makes sense.
+color-box holds any CSS Color 4 color exactly as written, in its own color
+space, including wide-gamut colors such as `display-p3` and `none` channels.
+A basic `Color` object is passed to utility functions. Any function that
+changes a color does so immutably, returning a new color.
 
+- Zero dependencies.
+- CSS Color 4: 15 color spaces, every modern color syntax, spec-based
+  conversion and gamut mapping.
+- Perceptual manipulation: lighten, saturate, rotate hue, mix and build
+  palettes in OKLCH / oklab.
 - Modular, only use what you need. Supports tree-shaking.
 - Immutable, always returns a new color instance.
-- TypeScript support
+- TypeScript support, including per-space channel names.
+- Requires Node.js 24 or later. The published files are plain ES2020.
 
-**v2.0.0 highlights:** CSS named colors, color harmony functions (`analogous`, `triadic`, `splitComplement`), `readableColor`, and `setRgb`.
+> Upgrading from 2.x? 3.0 is a clean break. See the
+> [migration notes](CHANGELOG.md#300-unreleased).
 
 ### Install
 
@@ -27,73 +33,158 @@ npm install --save @jgleman/color-box
 
 ### Quick Usage
 
-See the [documentation](https://jgleman.github.io/color-box/) for more info on all available functions.
+See the [documentation](https://jgleman.github.io/color-box/) for all
+available functions.
 
 ```JavaScript
-import { Color } from "@jgleman/color-box"
+import { Color, darken, formatColor, hexString } from "@jgleman/color-box";
+
+const brand = new Color("#336699");
+
+formatColor(brand, { space: "oklch" });
+// "oklch(0.49931 0.09866 250.43306)"
+
+hexString(darken(brand, 20));
+// "#002e5c"
 ```
 
-To create a new color, you can provide a color as a string in either hex:
+`new Color(string)` throws a `ColorParseError` if the string is not a
+supported color. Use `parseColor` for untrusted input; it returns `null`
+instead:
 
 ```JavaScript
-const myColor = new Color("#336699");
+import { Color, parseColor } from "@jgleman/color-box";
+
+parseColor("nope");   // null
+parseColor("#336699"); // a Color
+new Color("336699");  // throws ColorParseError: a hex color needs its "#"
 ```
 
-RGB:
+You can also build a color from channel values in any space. Channels use the
+CSS reference scales (srgb 0-1, hsl saturation and lightness 0-100, oklch
+lightness 0-1, hue in degrees) and `null` is CSS `none`:
 
 ```JavaScript
-const myColor = new Color("rgb(51 102 153)");
+new Color("srgb", [0.2, 0.4, 0.6]);
+new Color("hsl", [210, 50, 40]);
+new Color("oklch", [0.7, 0.1, null], 0.5); // none hue, alpha 0.5
 ```
 
-HSL:
+**Read and set channels in any space:**
 
 ```JavaScript
-const myColor = new Color("hsl(210 50% 40%)");
+import { Color, getChannel, setChannel, setAlpha, hexString } from "@jgleman/color-box";
+
+getChannel(brand, "oklch", "l"); // 0.49931...
+hexString(setAlpha(brand, "50%")); // "#33669980"
+
+// Converts to oklch, sets L, converts back. The result stays in srgb.
+setChannel(brand, "oklch", "l", 0.8);
 ```
 
-CSS named color:
+**Mix colors** (as CSS `color-mix(in oklab, ...)`; the third argument is the
+percentage of the first color):
 
 ```JavaScript
-const myColor = new Color("coral");
-const myColor = new Color("rebeccapurple");
+import { Color, mix, hexString } from "@jgleman/color-box";
+
+hexString(mix(new Color("red"), new Color("blue")));
+// "#8c53a2"
+hexString(mix(new Color("red"), new Color("blue"), 25, { space: "srgb" }));
+// "#4000bf"
 ```
 
-A `Color` object represents the color you have entered internally as HEX, RGB and HSL. Once you have created a Color, you can use that color in any of the provided functions:
+**Wide-gamut colors and gamut mapping:**
 
 ```JavaScript
-import { Color, darken, hexString } from "@jgleman/color-box";
+import { Color, inGamut, toGamut, formatColor } from "@jgleman/color-box";
 
-const myColor = new Color("#336699");
-const myDarkerColor = darken(myColor, 20);
-console.log(hexString(myDarkerColor));
-// #1a334d
+const green = new Color("color(display-p3 0 1 0)");
+inGamut(green, "srgb"); // false
+formatColor(toGamut(green, "srgb"));
+// "rgb(0 251.36975 40.73432)"
 ```
 
 **Color harmony:**
 
 ```JavaScript
-import { Color, analogous, triadic, splitComplement, hexString } from "@jgleman/color-box";
-const [original, plus30, minus30] = analogous(myColor);
-const [original, plus120, plus240] = triadic(myColor);
-const [original, plus150, plus210] = splitComplement(myColor);
+import { analogous, triadic, splitComplement, hexString } from "@jgleman/color-box";
+
+const [original, plus30, minus30] = analogous(brand);
+const [, plus120, plus240] = triadic(brand);
+const [, plus150, plus210] = splitComplement(brand);
 ```
 
-**Readable text color:**
+**Contrast and readable text color:**
 
 ```JavaScript
-import { Color, readableColor, hexString } from "@jgleman/color-box";
-const textColor = readableColor(new Color("#336699")); // returns white or black
+import { Color, contrast, readableColor, hexString } from "@jgleman/color-box";
+
+contrast(brand, new Color("white")); // 5.9977... (a number, WCAG 2)
+hexString(readableColor(brand));     // "#ffffff"
 ```
 
-**Set individual RGB channels:**
+### Supported colors
 
-```JavaScript
-import { Color, setRgb, hexString } from "@jgleman/color-box";
-const newColor = setRgb(myColor, { r: 255 }); // only changes the red channel
-```
+**Color spaces:** `srgb`, `srgb-linear`, `display-p3`, `display-p3-linear`,
+`a98-rgb`, `prophoto-rgb`, `rec2020`, `xyz-d65`, `xyz-d50`, `hsl`, `hwb`,
+`lab`, `lch`, `oklab`, `oklch`.
 
-### Breaking Changes from 1.x
+**String syntaxes:** hex (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`), the CSS
+named colors and `transparent`, `rgb()` / `rgba()` and `hsl()` / `hsla()`
+(modern and legacy comma syntax), `hwb()`, `lab()`, `lch()`, `oklab()`,
+`oklch()` and `color()` for the RGB and XYZ spaces above (`color(xyz ...)` is
+`xyz-d65`). Function names and units are case-insensitive, and `none` is
+supported wherever CSS allows it.
 
-- Node.js 20 or higher is now required
-- `relativeLuminence` renamed to `relativeLuminance` (spelling fix)
-- String input `"1.0"` no longer means 100% in setter functions (`setSaturation`, `setLightness`, `setAlpha`, `setHsl`). Use `100` or `"100%"` instead.
+Not supported: CSS Color 5 (relative colors, `color-mix()` strings,
+`light-dark()`), `calc()` inside colors, `currentcolor`, system colors and CSS
+comments or escapes inside a color string.
+
+### Manipulation is in OKLCH
+
+`lighten`, `darken`, `saturate`, `desaturate`, `adjustHue`, `grayscale`, the
+harmony functions and `mix` work on perceptual OKLCH / oklab values, not HSL.
+Amounts are absolute: `lighten(color, 10)` adds 0.10 to OKLCH lightness. The
+result is in the same color space as the input and is **not** gamut-mapped, so
+it can leave that space's gamut. Use `toGamut`, or `hexString` /
+`rgbString` / `hslString`, which map to sRGB for you.
+
+### Output and differences from browsers
+
+`formatColor(color, { space?, precision? })` (also `color.toString()` and
+template literals) writes a color using one modern, comma-free syntax, with at
+most `precision` decimal places (default 5) and trailing zeros removed.
+This is deliberately not browser computed-value serialisation:
+
+- Always the modern space-separated syntax; never `rgb(r, g, b)` or `rgba()`.
+- `none` is written as `none` (including `/ none` alpha), not converted to 0.
+- sRGB colors are `rgb(51 102 153)`, with 0-255 channels, unless a channel is
+  outside 0-1, then `color(srgb ...)`.
+- A color with a value outside what the parser would accept unclamped (for
+  example `lab` lightness above 100 or negative OKLCH chroma) is written as
+  `color(xyz-d65 ...)` so the string re-parses to the same color. This only
+  happens with extreme colors. The original space and any `none` channels are
+  lost.
+- Alpha is a plain number (`/ 0.5`), and is left out when it is 1.
+
+String parsing is also stricter than a browser in one place: the closing `)`
+is required, where browsers close an unfinished function at the end of the
+input.
+
+### Round-trip guarantees
+
+- **Textual:** for every color, formatting, parsing and formatting again
+  gives the identical string.
+- **Numerical:** `parseColor(formatColor(c, { precision: Infinity }))` is the
+  same color within 1e-9 per channel (compared in `xyz-d65`).
+- **Representation:** the same space, coordinates and `none` channels come
+  back, but only when no `color(xyz-d65 ...)` fallback was needed.
+
+`precision: Infinity` means no intentional rounding. It is not a way to
+persist exact state.
+
+### Requirements
+
+Node.js 24 or later. The package ships ESM and CommonJS builds with type
+declarations.
