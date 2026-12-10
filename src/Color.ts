@@ -14,6 +14,11 @@ import { parseRGB } from "./internal/parseRGB.js";
 import { isValidHex } from "./internal/isValidHex.js";
 import { namedColors } from "./internal/namedColors.js";
 
+// CSS function names are case-insensitive. Anchored at both ends so text after the closing
+// parenthesis makes the color invalid rather than being silently ignored.
+const HSL_FUNCTION = /^hsla?\(.*\)$/i;
+const RGB_FUNCTION = /^rgba?\(.*\)$/i;
+
 export class Color implements ColorType {
   hex!: string;
   rgb!: RGBColor;
@@ -25,7 +30,9 @@ export class Color implements ColorType {
     this.hsl = { h: 0, s: 0, l: 0 };
   }
 
-  constructor(color?: string | RGBColor | HSLColor) {
+  constructor(input?: string | RGBColor | HSLColor) {
+    // CSS ignores surrounding whitespace, so " #336699" and "rgb(...) " are accepted.
+    const color = typeof input === "string" ? input.trim() : input;
     if (typeof color === "string") {
       const namedHex = namedColors[color.toLowerCase()];
       if (namedHex) {
@@ -33,7 +40,7 @@ export class Color implements ColorType {
         this.rgb = hexToRGB(namedHex);
         this.hsl = rgbToHSL(this.rgb);
       } else if (color.charAt(0) === "#") {
-        const hexColor = color.split("#")[1];
+        const hexColor = color.slice(1);
         if (isValidHex(hexColor)) {
           this.hex = hexColor;
           this.rgb = hexToRGB(hexColor);
@@ -45,14 +52,24 @@ export class Color implements ColorType {
         this.hex = color;
         this.rgb = hexToRGB(color);
         this.hsl = rgbToHSL(this.rgb);
-      } else if (color.match(/^(hsla?)\(.*\)/)) {
-        this.hsl = parseHSL(color);
-        this.rgb = hslToRGB(this.hsl);
-        this.hex = rgbToHex(this.rgb);
-      } else if (color.match(/^(rgba?)\(.*\)/)) {
-        this.rgb = parseRGB(color);
-        this.hsl = rgbToHSL(this.rgb);
-        this.hex = rgbToHex(this.rgb);
+      } else if (HSL_FUNCTION.test(color)) {
+        const hsl = parseHSL(color);
+        if (hsl) {
+          this.hsl = hsl;
+          this.rgb = hslToRGB(hsl);
+          this.hex = rgbToHex(this.rgb);
+        } else {
+          this._setInvalid();
+        }
+      } else if (RGB_FUNCTION.test(color)) {
+        const rgb = parseRGB(color);
+        if (rgb) {
+          this.rgb = rgb;
+          this.hsl = rgbToHSL(rgb);
+          this.hex = rgbToHex(rgb);
+        } else {
+          this._setInvalid();
+        }
       } else {
         this._setInvalid();
       }

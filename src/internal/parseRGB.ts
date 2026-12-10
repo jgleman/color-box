@@ -1,38 +1,40 @@
 import { RGBColor } from "../types.js";
-import { parsePercentage } from "./parsePercentage.js";
+import {
+  clamp,
+  isNumberOrPercentage,
+  parseAlpha,
+  splitColorArguments,
+} from "./cssNumber.js";
 
-function parseColorComponent(component: string) {
-  if (component.includes("%")) {
-    return parsePercentage(component) * 255;
-  } else {
-    return parseInt(component, 10);
-  }
+const MAX_CHANNEL = 255;
+
+/**
+ * Parses an RGB channel (a number 0–255, or a percentage of 255), clamped to 0–255 as
+ * CSS does.
+ *
+ * @returns the channel, or null if the value is not a number or percentage
+ */
+function parseChannel(value: string): number | null {
+  if (!isNumberOrPercentage(value)) return null;
+  const channel = value.endsWith("%")
+    ? (parseFloat(value) / 100) * MAX_CHANNEL
+    : parseFloat(value);
+  return clamp(channel, 0, MAX_CHANNEL);
 }
 
-export function parseRGB(rgbAsString: string): RGBColor {
-  const rgbParts: RGBColor = { r: 0, g: 0, b: 0, a: undefined };
-  // extract the values between the parens
-  const openParenIndex = rgbAsString.indexOf("(");
-  const step1 = rgbAsString.substring(
-    openParenIndex + 1,
-    rgbAsString.length - 1
-  );
+/**
+ * @returns the parsed color, or null if the string does not have 3 channels plus an
+ * optional alpha, each a CSS number or percentage
+ */
+export function parseRGB(rgbAsString: string): RGBColor | null {
+  const parts = splitColorArguments(rgbAsString);
+  if (!parts) return null;
 
-  const rawParts = step1
-    .replaceAll("/", " ")
-    .replaceAll(",", " ")
-    .split(" ")
-    .filter(Boolean);
+  const r = parseChannel(parts[0]);
+  const g = parseChannel(parts[1]);
+  const b = parseChannel(parts[2]);
+  const a = parts[3] === undefined ? undefined : parseAlpha(parts[3]);
+  if (r === null || g === null || b === null || a === null) return null;
 
-  // if we don't have at least 3 values, assume invalid RGB entered
-  if (rawParts.length !== 3 && rawParts.length !== 4) {
-    return rgbParts;
-  }
-
-  rgbParts.r = parseColorComponent(rawParts[0]);
-  rgbParts.g = parseColorComponent(rawParts[1]);
-  rgbParts.b = parseColorComponent(rawParts[2]);
-  rgbParts.a = rawParts[3] ? parsePercentage(rawParts[3]) : undefined;
-
-  return rgbParts;
+  return { r, g, b, a };
 }
