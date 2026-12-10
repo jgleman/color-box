@@ -4,8 +4,8 @@
  * Spaces form a graph rooted at `xyz-d65` (see CSS Color 4 §19 sample code,
  * https://www.w3.org/TR/2026/CRD-css-color-4-20261207/#color-conversion-code):
  * each space names one base space and converts to and from it. The registry
- * and `convert()` that walk the graph come later; this file only defines what
- * one space declares.
+ * (`./index.ts`) and `convert()` (`src/internal/convert.ts`) walk the graph;
+ * this file only defines what one space declares.
  */
 
 /** A channel value; `null` is CSS `none`. */
