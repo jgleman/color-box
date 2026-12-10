@@ -18,7 +18,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "scripts": {
     "clean:dist": "rimraf dist",
@@ -26,6 +26,7 @@
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "size": "node scripts/check-size.mjs",
     "check": "npm run lint && npm run typecheck && npm test",
     "build": "npm run clean:dist && npm run test && pkgroll --target-es2020 --minify",
     "watch": "pkgroll --watch --target-es2020 --minify",
