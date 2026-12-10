@@ -1,4 +1,4 @@
-import { Color } from "./Color.js";
+import type { Color } from "./Color.js";
 import { isColorValid } from "./isColorValid.js";
 /**
  * Get the lightness value for a color.

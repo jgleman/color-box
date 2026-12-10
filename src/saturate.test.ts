@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { saturate } from "./saturate.js";
 import { hexString } from "./hexString.js";
+import { saturate } from "./saturate.js";
 
 test("saturate #DDA0DD by 100% = #ff7eff", () => {
   const color = new Color("#DDA0DD");

@@ -1,9 +1,9 @@
-import { RGBColor } from "../types.js";
+import type { RGBColor } from "../types.js";
 import { bind } from "./bind.js";
 
 function round2(n: number): number {
   // aped from https://stackoverflow.com/a/32605063
-  const multiplicator = Math.pow(10, 2);
+  const multiplicator = 10 ** 2;
   const N = parseFloat((n * multiplicator).toFixed(11));
   return Math.round(N) / multiplicator;
 }

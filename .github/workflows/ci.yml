@@ -16,5 +16,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx eslint .
+      - run: npx biome ci .
+      - run: npm run typecheck
       - run: npm test

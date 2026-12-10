@@ -1,6 +1,6 @@
-import { Color } from "./Color.js";
-import { isColorValid } from "./isColorValid.js";
 import { adjustHue } from "./adjustHue.js";
+import type { Color } from "./Color.js";
+import { isColorValid } from "./isColorValid.js";
 
 /**
  * Returns the split-complement color harmony for the given color.

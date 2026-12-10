@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { invert } from "./invert.js";
 import { hexString } from "./hexString.js";
+import { invert } from "./invert.js";
 
 test("invert of #ffffff = #00ffff", () => {
   const color = new Color("#ff0000");

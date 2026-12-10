@@ -1,4 +1,4 @@
-import { HSLColor } from "../types.js";
+import type { HSLColor } from "../types.js";
 import {
   CSS_NUMBER,
   clamp,

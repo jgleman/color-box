@@ -1,7 +1,7 @@
-import { expect, test } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cwd } from "node:process";
+import { expect, test } from "vitest";
 
 // Vitest runs from the project root (vitest.config.ts sits there).
 const SRC_DIR = join(cwd(), "src");

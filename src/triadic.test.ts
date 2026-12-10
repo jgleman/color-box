@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { triadic } from "./triadic.js";
 import { hexString } from "./hexString.js";
+import { triadic } from "./triadic.js";
 
 test("triadic of #336699 returns array of 3 colors", () => {
   const color = new Color("#336699");

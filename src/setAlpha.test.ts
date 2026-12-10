@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { Color } from "./Color.js";
-import { setAlpha } from "./setAlpha.js";
 import { hexString } from "./hexString.js";
+import { setAlpha } from "./setAlpha.js";
 
 test("set alpha of 1 should return #33669903", () => {
   const color = new Color("#336699");

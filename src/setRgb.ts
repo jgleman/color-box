@@ -1,6 +1,6 @@
 import { Color } from "./Color.js";
-import { RGBColor } from "./types.js";
 import { isColorValid } from "./isColorValid.js";
+import type { RGBColor } from "./types.js";
 
 /**
  * Set the RGB values for a color to specific values.
