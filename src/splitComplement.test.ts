@@ -1,4 +1,4 @@
-import { expect, test } from "@jest/globals";
+import { expect, test } from "vitest";
 import { Color } from "./Color.js";
 import { splitComplement } from "./splitComplement.js";
 import { hexString } from "./hexString.js";
