@@ -1,22 +1,13 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { cwd } from "node:process";
 import { expect, test } from "vitest";
+import * as api from "./index.js";
 
-// Vitest runs from the project root (vitest.config.ts sits there).
-const SRC_DIR = join(cwd(), "src");
-
-// Every public module in src/ (one function or class per file) must be re-exported from
-// index.ts; a missing line silently drops the function from the package and its docs page.
-test("index.ts re-exports every public module in src/", () => {
-  const modules = readdirSync(SRC_DIR)
-    .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
-    .filter((file) => file !== "index.ts")
-    .map((file) => file.replace(/\.ts$/, ""));
-  const index = readFileSync(join(SRC_DIR, "index.ts"), "utf8");
-
-  const missing = modules.filter(
-    (name) => !index.includes(`export * from "./${name}.js";`),
-  );
-  expect(missing).toEqual([]);
+// The 3.0 API grows task by task; this pins the surface so a stray export
+// (or a module left out of index.ts) is a visible diff. Types are
+// compile-time only and not listed.
+test("index.ts exports exactly the public runtime API", () => {
+  expect(Object.keys(api).sort()).toEqual([
+    "Color",
+    "ColorParseError",
+    "parseColor",
+  ]);
 });

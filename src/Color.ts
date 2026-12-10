@@ -1,92 +1,139 @@
-import { hexToRGB } from "./internal/hexToRGB.js";
-import { hslToRGB } from "./internal/hslToRGB.js";
-import { isValidHex } from "./internal/isValidHex.js";
-import { namedColors } from "./internal/namedColors.js";
-import { parseHSL } from "./internal/parseHSL.js";
-import { parseRGB } from "./internal/parseRGB.js";
-import { rgbToHex } from "./internal/rgbToHex.js";
-import { rgbToHSL } from "./internal/rgbToHSL.js";
-import {
-  type ColorType,
-  type HSLColor,
-  isHSLColor,
-  isRGBColor,
-  type RGBColor,
-} from "./types.js";
+import { ColorParseError } from "./ColorParseError.js";
+import type { ColorRecord } from "./internal/ColorRecord.js";
+import { parseColor } from "./internal/parse/parseColor.js";
+import { serialize } from "./internal/serialize.js";
+import type { Channel, ChannelTuple } from "./spaces/ColorSpace.js";
+import { type ColorSpaceId, isColorSpaceId } from "./spaces/index.js";
 
-// CSS function names are case-insensitive. Anchored at both ends so text after the closing
-// parenthesis makes the color invalid rather than being silently ignored.
-const HSL_FUNCTION = /^hsla?\(.*\)$/i;
-const RGB_FUNCTION = /^rgba?\(.*\)$/i;
+const CHANNEL_COUNT = 3;
+const MIN_ALPHA = 0;
+const MAX_ALPHA = 1;
+const DEFAULT_ALPHA = 1;
+/** Arguments of `new Color(space, coords, alpha)`, alpha being optional. */
+const MAX_NUMERIC_ARGUMENTS = 3;
 
-export class Color implements ColorType {
-  hex!: string;
-  rgb!: RGBColor;
-  hsl!: HSLColor;
-
-  private _setInvalid(): void {
-    this.hex = "";
-    this.rgb = { r: 0, g: 0, b: 0 };
-    this.hsl = { h: 0, s: 0, l: 0 };
+function checkChannel(value: unknown): Channel {
+  if (value === null) return null;
+  if (typeof value !== "number") {
+    throw new TypeError(
+      `Color channels must be a number or null, got ${typeof value}`,
+    );
   }
-
-  constructor(input?: string | RGBColor | HSLColor) {
-    // CSS ignores surrounding whitespace, so " #336699" and "rgb(...) " are accepted.
-    const color = typeof input === "string" ? input.trim() : input;
-    if (typeof color === "string") {
-      const namedHex = namedColors[color.toLowerCase()];
-      if (namedHex) {
-        this.hex = namedHex;
-        this.rgb = hexToRGB(namedHex);
-        this.hsl = rgbToHSL(this.rgb);
-      } else if (color.charAt(0) === "#") {
-        const hexColor = color.slice(1);
-        if (isValidHex(hexColor)) {
-          this.hex = hexColor;
-          this.rgb = hexToRGB(hexColor);
-          this.hsl = rgbToHSL(this.rgb);
-        } else {
-          this._setInvalid();
-        }
-      } else if (isValidHex(color)) {
-        this.hex = color;
-        this.rgb = hexToRGB(color);
-        this.hsl = rgbToHSL(this.rgb);
-      } else if (HSL_FUNCTION.test(color)) {
-        const hsl = parseHSL(color);
-        if (hsl) {
-          this.hsl = hsl;
-          this.rgb = hslToRGB(hsl);
-          this.hex = rgbToHex(this.rgb);
-        } else {
-          this._setInvalid();
-        }
-      } else if (RGB_FUNCTION.test(color)) {
-        const rgb = parseRGB(color);
-        if (rgb) {
-          this.rgb = rgb;
-          this.hsl = rgbToHSL(rgb);
-          this.hex = rgbToHex(rgb);
-        } else {
-          this._setInvalid();
-        }
-      } else {
-        this._setInvalid();
-      }
-    } else if (isHSLColor(color)) {
-      this.hsl = color;
-      this.rgb = hslToRGB(color);
-      this.hex = rgbToHex(this.rgb);
-    } else if (isRGBColor(color)) {
-      this.rgb = color;
-      this.hsl = rgbToHSL(this.rgb);
-      this.hex = rgbToHex(this.rgb);
-    } else {
-      this.hex = "000000";
-      this.rgb = hexToRGB(this.hex);
-      this.hsl = rgbToHSL(this.rgb);
-    }
+  if (!Number.isFinite(value)) {
+    throw new RangeError(`Color channels must be finite, got ${value}`);
   }
+  return value;
 }
 
-export default Color;
+function checkAlpha(value: unknown): Channel {
+  if (value === undefined) return DEFAULT_ALPHA;
+  const alpha = checkChannel(value);
+  if (alpha !== null && (alpha < MIN_ALPHA || alpha > MAX_ALPHA)) {
+    throw new RangeError(
+      `Alpha must be between ${MIN_ALPHA} and ${MAX_ALPHA}, got ${alpha}`,
+    );
+  }
+  return alpha;
+}
+
+function checkCoords(value: unknown): ChannelTuple {
+  if (!Array.isArray(value) || value.length !== CHANNEL_COUNT) {
+    throw new TypeError(
+      `Color coords must be an array of ${CHANNEL_COUNT} channels`,
+    );
+  }
+  // Mapping builds a new array, so later changes to the caller's array
+  // cannot reach the Color.
+  return value.map(checkChannel) as unknown as ChannelTuple;
+}
+
+function checkSpace(value: unknown): ColorSpaceId {
+  if (typeof value !== "string" || !isColorSpaceId(value)) {
+    throw new TypeError(`Unknown color space: ${JSON.stringify(value)}`);
+  }
+  return value;
+}
+
+function recordFromArguments(args: readonly unknown[]): ColorRecord {
+  if (args.length === 1) {
+    const [input] = args;
+    if (typeof input !== "string") {
+      throw new TypeError(
+        `new Color(input) expects a string, got ${typeof input}`,
+      );
+    }
+    const record = parseColor(input);
+    if (record === null) throw new ColorParseError(input);
+    return record;
+  }
+  if (args.length < 2 || args.length > MAX_NUMERIC_ARGUMENTS) {
+    throw new TypeError(
+      "new Color() expects a string or (space, coords, alpha?)",
+    );
+  }
+  const [space, coords, alpha] = args;
+  return {
+    space: checkSpace(space),
+    coords: checkCoords(coords),
+    alpha: checkAlpha(alpha),
+  };
+}
+
+/**
+ * An immutable CSS Color 4 color, held exactly as given in its own space.
+ *
+ * Coordinates are stored at full precision and are not clamped: negative
+ * chroma, hues outside [0, 360) and out-of-gamut values are kept as written.
+ * `null` is CSS `none`; `NaN` and infinities are rejected.
+ *
+ * @typeParam Space - the color space id, inferred from the constructor
+ */
+export class Color<Space extends ColorSpaceId = ColorSpaceId>
+  implements ColorRecord
+{
+  /** The CSS identifier of the space `coords` are expressed in. */
+  readonly space: Space;
+  /** The three channels in the space's order; `null` is `none`. Frozen. */
+  readonly coords: readonly [Channel, Channel, Channel];
+  /** 0 to 1, or `null` for `none`. Defaults to 1. */
+  readonly alpha: Channel;
+
+  /**
+   * Parse a CSS Color 4 color string: hex, named colors, `transparent`, and
+   * the `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`
+   * and `color()` functions.
+   *
+   * @throws ColorParseError when the string is not a supported color
+   * @throws TypeError when the argument is not a string
+   */
+  constructor(input: string);
+  /**
+   * Create a color from coordinates in `space`, on CSS reference scales
+   * (srgb 0-1, hsl saturation 0-100, oklch lightness 0-1, hue in degrees).
+   * Values are stored unchanged, including out-of-range ones.
+   *
+   * @param alpha - 0 to 1, or `null` for `none`; defaults to 1
+   * @throws TypeError for an unknown space, coords that are not three
+   *   numbers or `null`s, or an alpha that is neither
+   * @throws RangeError for a non-finite channel or an alpha outside 0-1
+   */
+  constructor(space: Space, coords: readonly Channel[], alpha?: Channel);
+  constructor(...args: unknown[]) {
+    const record = recordFromArguments(args);
+    this.space = record.space as Space;
+    this.coords = Object.freeze(record.coords) as ChannelTuple;
+    this.alpha = record.alpha;
+    Object.freeze(this);
+  }
+
+  /**
+   * The color as a CSS string at the default precision, so template
+   * literals work. See `toString(color, options)` for control over the space
+   * and precision.
+   *
+   * @throws RangeError when a conversion needed to write it is not finite
+   */
+  toString(): string {
+    return serialize(this);
+  }
+}
