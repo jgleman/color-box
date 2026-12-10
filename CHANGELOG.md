@@ -22,6 +22,7 @@ A clean break. `Color` now holds any CSS Color 4 color exactly, in its own color
 ### Breaking Changes
 
 - **Node.js 24 or later** is required (2.x: 20 or later)
+- **ESM only**: the CommonJS build is removed (see Requirements below)
 - Everything listed under Migration notes below
 
 ### Migration notes
@@ -91,6 +92,7 @@ A clean break. `Color` now holds any CSS Color 4 color exactly, in its own color
 #### Requirements
 
 - Node.js 24 or later (`engines.node` is `>=24`).
+- **ESM only.** The CommonJS build (`dist/index.cjs`) is gone. On Node 24, `require("@jgleman/color-box")` still works because Node loads ES modules through `require()`; bundlers consume ESM directly. Shipping one build means only one copy of `Color` can ever load, so colors are never rejected for coming from the "other" build. Tools with their own module loader (for example Jest without its ESM support) need ESM enabled.
 
 ## 2.0.4
 

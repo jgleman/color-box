@@ -168,9 +168,6 @@ This is deliberately not browser computed-value serialisation:
   lost.
 - Alpha is a plain number (`/ 0.5`), and is left out when it is 1.
 
-Functions check `instanceof Color`, so mixing colors from the ESM and
-CommonJS builds of the package in one app is not supported.
-
 String parsing is also stricter than a browser in one place: the closing `)`
 is required, where browsers close an unfinished function at the end of the
 input.
@@ -189,5 +186,7 @@ persist exact state.
 
 ### Requirements
 
-Node.js 24 or later. The package ships ESM and CommonJS builds with type
-declarations.
+Node.js 24 or later. The package is ESM only, with type declarations.
+CommonJS code on Node 24 can still `require("@jgleman/color-box")`, because
+Node loads ES modules through `require()`. Tools with their own module loader
+(for example Jest without its ESM support) need to be configured for ESM.
