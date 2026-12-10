@@ -14,13 +14,19 @@ const NUMERICAL_TOLERANCE = 1e-9;
 const BYTE_MAX = 255;
 /** Gamut fixtures (colorjs) match our toGamut within this (task 8). */
 const GAMUT_FIXTURE_TOLERANCE = 1e-4;
-/**
- * Precisions the textual fixed point is checked at, besides the default.
- * From 14 decimals the parser's percentage scaling ((v / 100) * 100) can
- * move the last digit of an hsl/hwb channel, so the guarantee is stated
- * for the default precision only.
- */
-const FIXED_POINT_PRECISIONS = [0, 1, 2, 5, 8, 10, 13] as const;
+/** Precisions the textual fixed point is checked at, besides the default. */
+const FIXED_POINT_PRECISIONS = [
+  0,
+  1,
+  2,
+  5,
+  8,
+  10,
+  13,
+  14,
+  17,
+  Infinity,
+] as const;
 const ALPHAS: readonly Channel[] = [1, 0.25, null];
 
 const ids = Object.keys(colorSpaces) as ColorSpaceId[];
@@ -498,7 +504,7 @@ describe("textual fixed point over every fixture in every space", () => {
     expect(failures).toEqual([]);
   });
 
-  test.each(FIXED_POINT_PRECISIONS)("also at precision %i", (precision) => {
+  test.each(FIXED_POINT_PRECISIONS)("also at precision %s", (precision) => {
     const failures: string[] = [];
     for (const { label, color } of colors) {
       const first = serialize(color, { precision });

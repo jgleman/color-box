@@ -103,6 +103,13 @@ function clamp(value: number, min: number, max: number): number {
 
 type ChannelIndex = 0 | 1 | 2;
 
+/**
+ * A reference maximum of 100 means the percentage's number is the stored
+ * value. Scaling it ((v / 100) * 100) is not an identity in floating point
+ * and would break the serialiser's textual fixed point at high precision.
+ */
+const IDENTITY_REFERENCE = 100;
+
 /** Upper end of a channel's CSS reference range: the value of 100%. */
 function percentReference(space: ColorSpaceId, index: ChannelIndex): number {
   return colorSpaces[space].ranges[index][1];
@@ -129,6 +136,7 @@ function scalar(
     if (token.kind === "none") return null;
     if (token.kind === "number") return clamp(token.value, min, max);
     if (token.kind === "percentage") {
+      if (reference === IDENTITY_REFERENCE) return clamp(token.value, min, max);
       return clamp((token.value / PERCENT) * reference, min, max);
     }
     return undefined;

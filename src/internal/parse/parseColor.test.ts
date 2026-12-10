@@ -391,6 +391,17 @@ describe("percentage reference ranges", () => {
   });
 });
 
+describe("percentages on a 0-100 reference store the number unchanged", () => {
+  test.each([
+    ["hsl(0 50.00045% 40.1234567890123%)", [0, 50.00045, 40.1234567890123]],
+    ["hwb(0 50.00045% 40.1234567890123%)", [0, 50.00045, 40.1234567890123]],
+    ["lab(33.33333333333333% 0 0)", [33.33333333333333, 0, 0]],
+    ["lch(50.00045% 0 0)", [50.00045, 0, 0]],
+  ])("%s", (input, coords) => {
+    expect(parsed(input).coords).toEqual(coords);
+  });
+});
+
 describe("color()", () => {
   test("stores channels unclamped, with nulls", () => {
     expect(parseColor("color(display-p3 1.2 -0.1 none / none)")).toEqual({
