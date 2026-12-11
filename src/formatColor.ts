@@ -9,6 +9,10 @@ export type { SerializeOptions };
  * and template literals give the default form; use this to pick a space or
  * precision.
  *
+ * hsl and hwb colors outside sRGB are written as `color(srgb r g b)`
+ * (losing `none` channels), because browsers treat `hsl()` and `hwb()` as
+ * sRGB-only and would clamp them.
+ *
  * @param options - `space` converts to that space first (default: the
  *   color's own space); `precision` is the maximum number of decimal places,
  *   0 to 100 or `Infinity` (default 5)

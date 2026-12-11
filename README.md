@@ -161,6 +161,9 @@ This is deliberately not browser computed-value serialisation:
 - `none` is written as `none` (including `/ none` alpha), not converted to 0.
 - sRGB colors are `rgb(51 102 153)`, with 0-255 channels, unless a channel is
   outside 0-1, then `color(srgb ...)`.
+- `hsl` and `hwb` colors outside sRGB are written as `color(srgb ...)`
+  because browsers treat `hsl()` and `hwb()` as sRGB-only and would clamp
+  them. Any `none` channels are lost.
 - A color with a value outside what the parser would accept unclamped (for
   example `lab` lightness above 100 or negative OKLCH chroma) is written as
   `color(xyz-d65 ...)` so the string re-parses to the same color. This only
