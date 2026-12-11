@@ -17,9 +17,10 @@ import { convert, noneAsZero } from "./convert.js";
  * Gamut checks and CSS gamut mapping, CSS Color 4 §14
  * (https://www.w3.org/TR/2026/CRD-css-color-4-20261207/#gamut-mapping).
  *
- * In the pinned revision §14.2.1 (#binsearch) describes "Binary Search Gamut
- * Mapping with Local MINDE" and §14.2.2 gives its pseudocode, which `toGamut`
- * follows step for step (two reorderings that change no result are noted in
+ * In the pinned revision §14.2.1 (#binary-search-gamut-map-with-local-minde)
+ * describes "Binary Search Gamut Mapping with Local MINDE" and §14.2.2
+ * (#pseudo-binsearch) gives its pseudocode, which `toGamut` follows step for
+ * step (two reorderings that change no result are noted in
  * `mapInto`). colorjs.io 0.7.1 `toGamut({ method: "css" })`
  * (`toGamutCSS`), the source of our fixtures, implements the same pseudocode.
  */

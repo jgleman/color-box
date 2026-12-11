@@ -1,14 +1,10 @@
 import { Color } from "./Color.js";
+import { contrast } from "./contrast.js";
 import { assertColor } from "./internal/assertColor.js";
-import { relativeLuminance } from "./relativeLuminance.js";
-
-// Luminance at which black and white have equal WCAG 2 contrast:
-// (L + 0.05) / 0.05 = 1.05 / (L + 0.05) gives L of about 0.1791. At or above
-// it, black reads better.
-const BLACK_MIN_LUMINANCE = 0.1791;
 
 /**
- * Black or white, whichever reads better on the given background.
+ * Black or white, whichever has the higher WCAG 2 contrast with the given
+ * background. On an exact tie, black.
  *
  * The background is gamut-mapped to sRGB first (see `relativeLuminance`).
  * Alpha is ignored: the choice describes the opaque underlying color, not a
@@ -23,6 +19,10 @@ const BLACK_MIN_LUMINANCE = 0.1791;
  */
 export function readableColor(color: Color): Color {
   assertColor(color);
-  const isLight = relativeLuminance(color) >= BLACK_MIN_LUMINANCE;
-  return isLight ? new Color("#000000") : new Color("#ffffff");
+  // Comparing the two ratios directly, rather than the background's
+  // luminance against a rounded tie point (about 0.1791288), keeps colors
+  // right next to the tie on the correct side.
+  const black = new Color("#000000");
+  const white = new Color("#ffffff");
+  return contrast(color, black) >= contrast(color, white) ? black : white;
 }

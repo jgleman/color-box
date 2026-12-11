@@ -23,6 +23,15 @@ describe("formatColor", () => {
     ).toBe("oklch(0.7 0.12 200.6)");
   });
 
+  test("writes hsl and hwb outside srgb as color(srgb …)", () => {
+    const red = new Color("color(display-p3 1 0 0)");
+    expect(formatColor(red, { space: "hsl" })).toMatch(/^color\(srgb /);
+    expect(formatColor(red, { space: "hwb" })).toMatch(/^color\(srgb /);
+    expect(formatColor(new Color("hsl", [0, 150, 50]))).toMatch(
+      /^color\(srgb /,
+    );
+  });
+
   test("throws RangeError for a bad precision", () => {
     expect(() => formatColor(new Color("#336699"), { precision: -1 })).toThrow(
       RangeError,

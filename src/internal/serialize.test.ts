@@ -92,6 +92,18 @@ function isOutsideParseClamps({ space, coords }: ColorRecord): boolean {
   return isNonNegative && second !== null && second < -CLAMP_NOISE;
 }
 
+/**
+ * hsl and hwb are read as sRGB-only by browsers, so one whose srgb value is
+ * outside [0, 1] must be written as `color(srgb …)`. Restated independently
+ * of the serialiser, with the same noise allowance as above.
+ */
+function isOutsideBrowserSrgb(color: ColorRecord): boolean {
+  if (color.space !== "hsl" && color.space !== "hwb") return false;
+  return convert(color, "srgb").coords.some(
+    (c) => c !== null && (c < -CLAMP_NOISE || c > 1 + CLAMP_NOISE),
+  );
+}
+
 /** Every fixture converted into every space, with a readable label. */
 function fixtureColors(): { label: string; color: ColorRecord }[] {
   const colors: { label: string; color: ColorRecord }[] = [];
@@ -231,9 +243,12 @@ describe("golden strings", () => {
   });
 
   test("values without a parse-time clamp are written as they are", () => {
-    expect(serialize(record("hsl", [0, 50, 120]))).toBe("hsl(0 50% 120%)");
-    expect(serialize(record("hsl", [0, 50, -10]))).toBe("hsl(0 50% -10%)");
-    expect(serialize(record("hwb", [0, 120, -10]))).toBe("hwb(0 120% -10%)");
+    // hsl L and hwb W/B are not clamped on parse. Colors with one outside
+    // srgb are still written as color(srgb …), so only srgb-inside values
+    // show it here.
+    expect(serialize(record("hsl", [0, 50, 100]))).toBe("hsl(0 50% 100%)");
+    expect(serialize(record("hsl", [0, 50, 0]))).toBe("hsl(0 50% 0%)");
+    expect(serialize(record("hwb", [0, 50, 50]))).toBe("hwb(0 50% 50%)");
     expect(serialize(record("lab", [50, 200, -300]))).toBe("lab(50 200 -300)");
     expect(serialize(record("oklab", [0.5, 1, -1]))).toBe("oklab(0.5 1 -1)");
     expect(serialize(record("display-p3", [1.2, -0.1, 0]))).toBe(
@@ -312,6 +327,75 @@ describe("golden strings", () => {
   test("unknown record space -> TypeError", () => {
     const bogus = { space: "nope", coords: [0, 0, 0], alpha: 1 };
     expect(() => serialize(bogus as unknown as ColorRecord)).toThrow(TypeError);
+  });
+});
+
+describe("hsl and hwb outside srgb -> color(srgb …)", () => {
+  // Browsers treat hsl() and hwb() as sRGB-only, so they would clamp these.
+  const p3Red = record("display-p3", [1, 0, 0]);
+
+  test.each(["hsl", "hwb"] as const)("display-p3 red in %s", (space) => {
+    const color = convert(p3Red, space);
+    const text = serialize(color);
+    expect(text.startsWith("color(srgb ")).toBe(true);
+    expect(
+      xyzDistance(color, parsed(serialize(color, { precision: Infinity }))),
+    ).toBeLessThan(NUMERICAL_TOLERANCE);
+    expect(serialize(parsed(text))).toBe(text);
+  });
+
+  test("the space option applies the same rule", () => {
+    expect(serialize(p3Red, { space: "hsl" }).startsWith("color(srgb ")).toBe(
+      true,
+    );
+    expect(serialize(p3Red, { space: "hwb" }).startsWith("color(srgb ")).toBe(
+      true,
+    );
+  });
+
+  test("explicit out-of-srgb hsl and hwb values", () => {
+    const outside = [
+      record("hsl", [0, 150, 50]),
+      record("hsl", [0, 50, 120]),
+      record("hwb", [0, 120, -10]),
+      record("hwb", [0, -20, 30]),
+    ];
+    for (const color of outside) {
+      expect(serialize(color).startsWith("color(srgb ")).toBe(true);
+    }
+  });
+
+  test("alpha is kept", () => {
+    expect(serialize({ ...convert(p3Red, "hsl"), alpha: 0.5 })).toMatch(
+      /^color\(srgb [^/]+ \/ 0\.5\)$/,
+    );
+  });
+
+  test("none channels are lost on the fallback", () => {
+    const text = serialize(record("hsl", [null, 150, 50]));
+    expect(text.startsWith("color(srgb ")).toBe(true);
+    expect(text).not.toContain("none");
+  });
+
+  test("in-gamut hsl and hwb keep their function and none", () => {
+    expect(serialize(record("hsl", [210, 50, 40]))).toBe("hsl(210 50% 40%)");
+    expect(serialize(record("hwb", [90, 20, 30]))).toBe("hwb(90 20% 30%)");
+    expect(serialize(record("hsl", [0, 100, 50]))).toBe("hsl(0 100% 50%)");
+    expect(serialize(record("hsl", [null, 0, 50]))).toBe("hsl(none 0% 50%)");
+    expect(serialize(record("hsl", [null, 0, 100]))).toBe("hsl(none 0% 100%)");
+    expect(serialize(record("hwb", [null, 100, 0]))).toBe("hwb(none 100% 0%)");
+    expect(serialize(record("hwb", [0, 0, 0]))).toBe("hwb(0 0% 0%)");
+    expect(serialize(record("hsl", [120, 100, 0]))).toBe("hsl(120 100% 0%)");
+  });
+
+  test("float noise around 1 in srgb is not outside srgb", () => {
+    const white = convert(record("oklch", [1, 0, 0]), "hsl");
+    expect(serialize(white)).toBe("hsl(none 0% 100%)");
+    expect(
+      serialize(convert(record("srgb", [1, 1, 1]), "oklch"), {
+        space: "hsl",
+      }),
+    ).toBe("hsl(none 0% 100%)");
   });
 });
 
@@ -539,7 +623,7 @@ describe("round trips at precision Infinity", () => {
     expect(failures).toEqual([]);
   });
 
-  test("representation: space and none kept unless a clamp forces xyz", () => {
+  test("representation: space and none kept unless a fallback applies", () => {
     const failures: string[] = [];
     const fellBack = new Set<string>();
     for (const { label, color } of colors) {
@@ -547,6 +631,14 @@ describe("round trips at precision Infinity", () => {
         const withAlpha = { ...color, alpha };
         const text = serialize(withAlpha, { precision: Infinity });
         const back = parsed(text);
+        if (isOutsideBrowserSrgb(withAlpha)) {
+          if (!text.startsWith("color(srgb ")) failures.push(label);
+          if (back.space !== "srgb") failures.push(`${label}: ${text}`);
+          if (xyzDistance(withAlpha, back) > NUMERICAL_TOLERANCE) {
+            failures.push(`${label}: ${text}`);
+          }
+          continue;
+        }
         if (isOutsideParseClamps(withAlpha)) {
           fellBack.add(label);
           if (!text.startsWith("color(xyz-d65 ")) failures.push(label);

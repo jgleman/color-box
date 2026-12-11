@@ -21,8 +21,8 @@ import { toGamut } from "./gamut.js";
  *   `/ 255` step, so it is not guaranteed there.
  * - Numerical: with `precision: Infinity`, the string parses back to the
  *   same color within 1e-9 per channel (compared in xyz-d65).
- * - Representation (space, `none` channels) is kept unless the xyz
- *   fallback below applies.
+ * - Representation (space, `none` channels) is kept unless the srgb
+ *   fallback (hsl/hwb outside srgb) or the xyz fallback below applies.
  *
  * Every rule looks at the values as they will be printed (rounded), since
  * that is what the parser will see.
@@ -95,6 +95,9 @@ const FUNCTIONS: Partial<Record<ColorSpaceId, FunctionSyntax>> = {
   oklab: { name: "oklab", units: NUMBERS },
   oklch: { name: "oklch", units: NUMBERS },
 };
+
+/** Functions that browsers read as sRGB, clamping values outside it. */
+const BROWSER_SRGB_ONLY: ReadonlySet<ColorSpaceId> = new Set(["hsl", "hwb"]);
 
 const UNCLAMPED: ChannelRange = [-Infinity, Infinity];
 const NON_NEGATIVE: ChannelRange = [0, Infinity];
@@ -221,6 +224,18 @@ function formatColorFunction(
 }
 
 /**
+ * Whether every channel, rounded as `color(srgb …)` would print it, is
+ * within [0, 1]. The single definition of "inside srgb" for choosing
+ * between `rgb()` and `color(srgb …)`, and for deciding whether hsl and hwb
+ * can be written in their own functions.
+ */
+function isPrintedInSrgb(coords: ChannelTuple, precision: number): boolean {
+  return coords.every(
+    (c) => c === null || isWithin(Number(formatNumber(c, precision)), [0, 1]),
+  );
+}
+
+/**
  * srgb: `rgb(R G B)` on 0-255 when every channel, rounded as
  * `color(srgb …)` would print it, is within [0, 1]; else `color(srgb …)`.
  *
@@ -236,10 +251,8 @@ function formatSrgb(
   alpha: string,
   precision: number,
 ): string {
-  const isInRange = coords.every(
-    (c) => c === null || isWithin(Number(formatNumber(c, precision)), [0, 1]),
-  );
-  if (!isInRange) return formatColorFunction("srgb", coords, alpha, precision);
+  if (!isPrintedInSrgb(coords, precision))
+    return formatColorFunction("srgb", coords, alpha, precision);
   const bytes = coords.map((c) =>
     c === null
       ? null
@@ -257,6 +270,10 @@ function formatSrgb(
  * - hsl / hwb: `hsl(H S% L%)`, `hwb(H W% B%)`.
  * - lab / lch / oklab / oklch: their functions, plain numbers.
  * - Every other space: `color(<id> c1 c2 c3)` (`xyz-d65`, never `xyz`).
+ * - srgb fallback: browsers treat hsl() and hwb() as sRGB-only, so an hsl
+ *   or hwb color whose srgb channels, rounded as printed, are outside [0, 1]
+ *   is written as `color(srgb r g b)`; its space and `none` channels are
+ *   lost. In-gamut hsl/hwb keep their function and `none`.
  * - xyz fallback: when a rounded value lies outside a range the parser
  *   clamps (lab/lch L 0-100, oklab/oklch L 0-1, lch/oklch C >= 0, hsl
  *   s >= 0), the color is written as `color(xyz-d65 x y z)` so that it
@@ -285,6 +302,16 @@ export function serialize(
   const syntax = FUNCTIONS[space.id];
   if (syntax === undefined) {
     return formatColorFunction(space.id, color.coords, alpha, precision);
+  }
+
+  // Browsers treat hsl() and hwb() as sRGB-only and clamp anything outside,
+  // so a color outside srgb is written as color(srgb …), their base space
+  // (§7, §8). Conversion loses `none` channels, as in the xyz fallback.
+  if (BROWSER_SRGB_ONLY.has(space.id)) {
+    const srgb = convert(color, "srgb");
+    if (!isPrintedInSrgb(srgb.coords, precision)) {
+      return formatColorFunction("srgb", srgb.coords, alpha, precision);
+    }
   }
 
   const clamps = PARSE_CLAMPS[space.id] ?? [UNCLAMPED, UNCLAMPED, UNCLAMPED];
