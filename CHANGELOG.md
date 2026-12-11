@@ -82,6 +82,7 @@ A clean break. `Color` now holds any CSS Color 4 color exactly, in its own color
 #### Accessibility
 
 - `relativeLuminance`, `contrast` and `readableColor` gamut-map to sRGB first, so wide-gamut colors give the contrast of what a browser shows. They ignore alpha: the result describes the opaque underlying color, not a composite over a backdrop.
+- `readableColor` returns whichever of black and white has the higher contrast (black on an exact tie). 2.x compared luminance with a rounded cut-off of 0.1791, so backgrounds just below the true tie point (0.1791288), such as `#008909`, got black when white had slightly more contrast.
 - `contrast` returns a number (`4.5`), not a string (`"4.5:1"`).
 
 #### Errors

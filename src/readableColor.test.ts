@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
+import { contrast } from "./contrast.js";
 import { hexString } from "./hexString.js";
 import { readableColor } from "./readableColor.js";
 import { toGamut } from "./toGamut.js";
@@ -15,6 +16,26 @@ describe("readableColor", () => {
     ["#0070ff", "#000000"],
   ])("on %s returns %s", (background, expected) => {
     expect(hexString(readableColor(new Color(background)))).toBe(expected);
+  });
+
+  test("near the tie point, picks white when white has more contrast", () => {
+    // Luminance 0.17911, just below the exact tie (0.1791288): white 4.58294,
+    // black 4.58221.
+    expect(hexString(readableColor(new Color("#008909")))).toBe("#ffffff");
+  });
+
+  test("always picks the color with the higher contrast", () => {
+    const white = new Color("#ffffff");
+    const black = new Color("#000000");
+    for (let green = 0x80; green <= 0x90; green++) {
+      for (let blue = 0; blue <= 0x20; blue++) {
+        const background = new Color("srgb", [0, green / 255, blue / 255]);
+        const onWhite = contrast(background, white);
+        const onBlack = contrast(background, black);
+        const expected = onBlack >= onWhite ? "#000000" : "#ffffff";
+        expect(hexString(readableColor(background))).toBe(expected);
+      }
+    }
   });
 
   test("returns a Color", () => {
