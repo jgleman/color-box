@@ -47,6 +47,11 @@ export default defineConfig({
               { text: "convert", link: "/api/functions/convert" },
               { text: "toGamut", link: "/api/functions/toGamut" },
               { text: "inGamut", link: "/api/functions/inGamut" },
+              { text: "convertCoords", link: "/api/functions/convertCoords" },
+              {
+                text: "inGamutCoords",
+                link: "/api/functions/inGamutCoords",
+              },
             ],
           },
           {

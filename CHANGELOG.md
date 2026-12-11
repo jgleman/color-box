@@ -13,6 +13,7 @@ A clean break. `Color` now holds any CSS Color 4 color exactly, in its own color
 - **`ColorParseError`** — thrown by `new Color(string)`; keeps the original string on `.input`
 - **`convert`** — express a color in another space
 - **`toGamut`** and **`inGamut`** — CSS Color 4 gamut mapping (binary search with local MINDE) and gamut checks
+- **`convertCoords`** and **`inGamutCoords`** — the same conversion and gamut check on bare coordinates, `(space, coords)` in place of a color, without creating a `Color` per value. For hot loops such as painting a gradient or a color picker pixel by pixel, where they are several times faster. `convertCoords` returns a new, unfrozen array
 - **`deltaEOK`** and **`equals`** — perceptual distance, and exact or epsilon-based equality
 - **`getChannel`** and **`setChannel`** — read or set any channel in any space, with per-space channel names checked by TypeScript
 - **`formatColor`** — write a color in any space with a chosen precision. `color.toString()` and template literals use the defaults
