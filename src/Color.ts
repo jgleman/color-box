@@ -1,30 +1,21 @@
 import { ColorParseError } from "./ColorParseError.js";
 import type { ColorRecord } from "./internal/ColorRecord.js";
+import {
+  checkChannel,
+  checkCoords,
+  checkSpace,
+} from "./internal/checkColor.js";
 import { COLOR_BRAND } from "./internal/colorBrand.js";
 import { parseColor } from "./internal/parse/parseColor.js";
 import { serialize } from "./internal/serialize.js";
 import type { Channel, ChannelTuple } from "./spaces/ColorSpace.js";
-import { type ColorSpaceId, isColorSpaceId } from "./spaces/index.js";
+import type { ColorSpaceId } from "./spaces/index.js";
 
-const CHANNEL_COUNT = 3;
 const MIN_ALPHA = 0;
 const MAX_ALPHA = 1;
 const DEFAULT_ALPHA = 1;
 /** Arguments of `new Color(space, coords, alpha)`, alpha being optional. */
 const MAX_NUMERIC_ARGUMENTS = 3;
-
-function checkChannel(value: unknown): Channel {
-  if (value === null) return null;
-  if (typeof value !== "number") {
-    throw new TypeError(
-      `Color channels must be a number or null, got ${typeof value}`,
-    );
-  }
-  if (!Number.isFinite(value)) {
-    throw new RangeError(`Color channels must be finite, got ${value}`);
-  }
-  return value;
-}
 
 function checkAlpha(value: unknown): Channel {
   if (value === undefined) return DEFAULT_ALPHA;
@@ -35,25 +26,6 @@ function checkAlpha(value: unknown): Channel {
     );
   }
   return alpha;
-}
-
-function checkCoords(value: unknown): ChannelTuple {
-  if (!Array.isArray(value) || value.length !== CHANNEL_COUNT) {
-    throw new TypeError(
-      `Color coords must be an array of ${CHANNEL_COUNT} channels`,
-    );
-  }
-  // Array.from builds a new array, so later changes to the caller's array
-  // cannot reach the Color, and visits holes of a sparse array (map skips
-  // them) so they are checked like `undefined`.
-  return Array.from(value, checkChannel) as unknown as ChannelTuple;
-}
-
-function checkSpace(value: unknown): ColorSpaceId {
-  if (typeof value !== "string" || !isColorSpaceId(value)) {
-    throw new TypeError(`Unknown color space: ${JSON.stringify(value)}`);
-  }
-  return value;
 }
 
 function recordFromArguments(args: readonly unknown[]): ColorRecord {
@@ -172,14 +144,6 @@ export const Color: ColorConstructor = class Color<
     this.space = record.space as Space;
     this.coords = Object.freeze(record.coords) as ChannelTuple;
     this.alpha = record.alpha;
-    // Defined, not declared as a field, so it stays out of the public type,
-    // Object.keys and JSON. Set before freezing, which forbids new keys.
-    Object.defineProperty(this, COLOR_BRAND, {
-      value: true,
-      enumerable: false,
-      writable: false,
-      configurable: false,
-    });
     Object.freeze(this);
   }
 
@@ -187,3 +151,14 @@ export const Color: ColorConstructor = class Color<
     return serialize(this);
   }
 };
+
+// The brand assertColor checks. On the prototype rather than each color:
+// defining it per instance was a measurable share of creating a color, and a
+// prototype property stays out of the public type, Object.keys and JSON just
+// the same. Non-writable and non-configurable, so it cannot be removed.
+Object.defineProperty(Color.prototype, COLOR_BRAND, {
+  value: true,
+  enumerable: false,
+  writable: false,
+  configurable: false,
+});

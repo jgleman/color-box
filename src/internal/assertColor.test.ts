@@ -38,10 +38,13 @@ describe("assertColor", () => {
     expect(() => assertColor(structuredClone(color))).toThrow(TypeError);
   });
 
-  test("rejects an object that only inherits from Color.prototype", () => {
-    expect(() => assertColor(Object.create(Color.prototype))).toThrow(
-      TypeError,
-    );
+  // The brand lives on Color.prototype (see Color.ts), so an object that
+  // inherits from it passes without running the constructor. Accepted on
+  // 2026-12-11: the guard catches mistakes, not forgery; the brand is a public
+  // Symbol.for key, and Object.create(aColor) passed before the move too.
+  test("accepts an object that inherits from Color.prototype", () => {
+    expect(() => assertColor(Object.create(Color.prototype))).not.toThrow();
+    expect(() => assertColor(Object.create(new Color("red")))).not.toThrow();
   });
 
   test("rejects a brand that is not exactly true", () => {
@@ -65,13 +68,26 @@ describe("the Color brand", () => {
   const color = new Color("srgb", [1, 0.5, 0], 0.5);
   const brand = Symbol.for(BRAND_KEY);
 
-  test("is an own, non-enumerable, read-only property set to true", () => {
-    expect(Object.getOwnPropertyDescriptor(color, brand)).toEqual({
+  test("is a non-enumerable, read-only property of Color.prototype", () => {
+    expect(Object.getOwnPropertyDescriptor(Color.prototype, brand)).toEqual({
       value: true,
       writable: false,
       enumerable: false,
       configurable: false,
     });
+    expect(Object.getOwnPropertySymbols(color)).toEqual([]);
+    expect((color as unknown as Record<symbol, unknown>)[brand]).toBe(true);
+  });
+
+  test("cannot be removed or changed on the prototype", () => {
+    const prototype = Color.prototype as unknown as Record<symbol, unknown>;
+    expect(() => {
+      delete prototype[brand];
+    }).toThrow(TypeError);
+    expect(() => {
+      prototype[brand] = false;
+    }).toThrow(TypeError);
+    expect(prototype[brand]).toBe(true);
   });
 
   test("stays out of keys, JSON and spread", () => {

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { Color } from "./Color.js";
 import { convert } from "./convert.js";
+import { formatColor } from "./formatColor.js";
+import { hexString } from "./hexString.js";
 import { conversionFixtures } from "./spaces/__fixtures__/conversions.js";
 
 describe("convert", () => {
@@ -15,6 +17,14 @@ describe("convert", () => {
     expect(result.space).toBe("display-p3");
     expect(Object.isFrozen(result)).toBe(true);
     expect(result.coords[0]).toBeCloseTo(0.9174875573, 9);
+  });
+
+  test("returns a full Color: branded, frozen coords, usable everywhere", () => {
+    const result = convert(new Color("oklch(0.7 0.1 30 / 0.5)"), "srgb");
+    expect(Object.isFrozen(result.coords)).toBe(true);
+    expect(Object.keys(result)).toEqual(["space", "coords", "alpha"]);
+    expect(hexString(result)).toBe(hexString(new Color(result.toString())));
+    expect(`${result}`).toBe(formatColor(result));
   });
 
   test("keeps alpha, including none", () => {

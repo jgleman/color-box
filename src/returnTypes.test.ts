@@ -117,4 +117,19 @@ describe("functions with a fixed result type", () => {
     expect(readable.space).toBe("srgb");
     expect(fromString?.space).toBe("oklch");
   });
+
+  test("convertCoords returns a mutable channel tuple for any target", () => {
+    const coords = api.convertCoords("oklch", [0.7, 0.1, 30], "srgb");
+    expectTypeOf(coords).toEqualTypeOf<
+      [api.Channel, api.Channel, api.Channel]
+    >();
+    coords[0] = 0;
+    expect(coords[0]).toBe(0);
+  });
+
+  test("inGamutCoords returns a boolean", () => {
+    expectTypeOf(
+      api.inGamutCoords("display-p3", [1, 0, 0], "srgb"),
+    ).toEqualTypeOf<boolean>();
+  });
 });
