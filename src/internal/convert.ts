@@ -29,7 +29,7 @@ function baseChain(space: RegisteredColorSpace): RegisteredColorSpace[] {
  * through the shared ancestor rather than always through `xyz-d65` keeps
  * short paths short (lab -> lch is one step) and avoids needless float noise.
  */
-function route(
+function buildRoute(
   source: RegisteredColorSpace,
   target: RegisteredColorSpace,
 ): Step[] {
@@ -51,6 +51,36 @@ function route(
   for (let i = ancestorIndex - 1; i >= 0; i--) {
     const space = targetChain[i];
     steps.push({ run: space.fromBase, resultSpace: space.id });
+  }
+  return steps;
+}
+
+/**
+ * Routes already worked out, by source then target. Working one out walks
+ * both base chains and allocates its steps, which cost more than the
+ * conversion itself in hot loops (a color picker converts thousands of colors
+ * per frame). The registry is fixed at load time, so a cached route never goes
+ * stale; this would need revisiting if spaces could be added at run time.
+ */
+const routes = new Map<
+  RegisteredColorSpace,
+  Map<RegisteredColorSpace, Step[]>
+>();
+
+/** The steps from `source` to `target`, worked out once per pair. */
+export function route(
+  source: RegisteredColorSpace,
+  target: RegisteredColorSpace,
+): readonly Step[] {
+  let fromSource = routes.get(source);
+  if (fromSource === undefined) {
+    fromSource = new Map();
+    routes.set(source, fromSource);
+  }
+  let steps = fromSource.get(target);
+  if (steps === undefined) {
+    steps = buildRoute(source, target);
+    fromSource.set(target, steps);
   }
   return steps;
 }

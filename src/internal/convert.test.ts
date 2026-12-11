@@ -5,9 +5,13 @@ import {
   FIXTURE_SPACES,
 } from "../spaces/__fixtures__/conversions.js";
 import type { ChannelTuple } from "../spaces/ColorSpace.js";
-import { type ColorSpaceId, colorSpaces } from "../spaces/index.js";
+import {
+  type ColorSpaceId,
+  colorSpaces,
+  getColorSpace,
+} from "../spaces/index.js";
 import type { ColorRecord } from "./ColorRecord.js";
-import { convert } from "./convert.js";
+import { convert, route } from "./convert.js";
 
 /** Cross-space fixture tolerance (Discoveries, task 1: gamma noise near 0). */
 const FIXTURE_TOLERANCE = 1e-6;
@@ -313,5 +317,27 @@ describe("errors", () => {
         expect(channel === null || Number.isFinite(channel)).toBe(true);
       }
     });
+  });
+});
+
+describe("route", () => {
+  test("is worked out once per pair of spaces and then reused", () => {
+    for (const from of ids) {
+      for (const to of ids) {
+        const steps = route(getColorSpace(from), getColorSpace(to));
+        expect(route(getColorSpace(from), getColorSpace(to))).toBe(steps);
+      }
+    }
+  });
+
+  test("goes through the nearest shared base", () => {
+    const steps = route(getColorSpace("oklch"), getColorSpace("display-p3"));
+    expect(steps.map((step) => step.resultSpace)).toEqual([
+      "oklab",
+      "xyz-d65",
+      "display-p3-linear",
+      "display-p3",
+    ]);
+    expect(route(getColorSpace("lab"), getColorSpace("lch"))).toHaveLength(1);
   });
 });

@@ -2,12 +2,17 @@ import type { Color } from "../Color.js";
 import { COLOR_BRAND } from "./colorBrand.js";
 
 /**
- * Guard for public functions: only colors built by a `Color` constructor are
- * accepted, so a plain `{ space, coords, alpha }` object (whose channels
- * nothing has validated) never reaches the conversion code.
+ * Guard for public functions: a plain `{ space, coords, alpha }` object
+ * (whose channels nothing has validated) passed by mistake is rejected
+ * instead of reaching the conversion code.
  *
- * Checks the brand the constructor sets rather than `instanceof`, so colors
- * from any other 3.x copy of the package are accepted too.
+ * Checks the brand on `Color.prototype` rather than `instanceof`, so colors
+ * from any other 3.x copy of the package are accepted too. It catches
+ * mistakes, not forgery: the brand is a public `Symbol.for` key, so an object
+ * that sets it, or inherits from `Color.prototype` without running the
+ * constructor, also passes. Such an object usually fails later with a less
+ * clear error, but not always: `getAlpha` returns `undefined` for it and
+ * `equals` returns false.
  *
  * @throws TypeError when `value` is not a `Color`
  */
