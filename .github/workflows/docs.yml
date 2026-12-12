@@ -18,6 +18,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run docs:build
+      # The 2.x docs are archived on the docs-v2 branch (base /color-box/v2/).
+      # peaceiris replaces the whole gh-pages branch on every deploy, so the
+      # archive is rebuilt and published alongside the current docs each time.
+      - uses: actions/checkout@v4
+        with:
+          ref: docs-v2
+          path: docs-v2
+      - run: npm ci && npm run docs:build
+        working-directory: docs-v2
+      - run: cp -R docs-v2/docs/.vitepress/dist docs/.vitepress/dist/v2
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

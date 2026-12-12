@@ -31,6 +31,9 @@ changes a color does so immutably, returning a new color.
 npm install --save @jgleman/color-box
 ```
 
+During the 3.0 beta, install it with
+`npm install --save @jgleman/color-box@next`; the default install is still 2.x.
+
 ### Quick Usage
 
 See the [documentation](https://jgleman.github.io/color-box/) for all
