@@ -13,7 +13,15 @@ export default defineConfig({
       { text: "Website", link: "https://jgleman.com/color-box/" },
       {
         text: `v${pkg.version}`,
-        link: "https://github.com/jgleman/color-box/blob/main/CHANGELOG.md",
+        items: [
+          {
+            text: "Changelog",
+            link: "https://github.com/jgleman/color-box/blob/main/CHANGELOG.md",
+          },
+          // Built from the docs-v2 branch by the docs workflow. A full URL, so
+          // the router loads it as a separate site instead of a route here.
+          { text: "2.x docs", link: "https://jgleman.github.io/color-box/v2/" },
+        ],
       },
     ],
 
