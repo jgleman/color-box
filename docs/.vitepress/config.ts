@@ -4,7 +4,8 @@ import pkg from "../../package.json" with { type: "json" };
 export default defineConfig({
   title: "color-box",
   description: "A TypeScript color utility library",
-  base: "/color-box/",
+  // Served as an archive under /v2/ beside the current docs.
+  base: "/color-box/v2/",
 
   themeConfig: {
     nav: [
@@ -13,7 +14,7 @@ export default defineConfig({
       { text: "Website", link: "https://jgleman.com/color-box/" },
       {
         text: `v${pkg.version}`,
-        link: "https://github.com/jgleman/color-box/blob/main/CHANGELOG.md",
+        link: "https://github.com/jgleman/color-box/blob/v2.0.4/CHANGELOG.md",
       },
     ],
 
