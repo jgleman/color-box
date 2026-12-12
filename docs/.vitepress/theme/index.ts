@@ -11,8 +11,8 @@ export default {
     h(DefaultTheme.Layout, null, {
       "layout-top": () =>
         h("div", { class: "v2-banner" }, [
-          "You are viewing the docs for color-box 2.x. ",
-          h("a", { href: CURRENT_DOCS_URL, target: "_self" }, "Go to the current docs"),
+          "These are the 2.x docs. ",
+          h("a", { href: CURRENT_DOCS_URL, target: "_self" }, "View the current docs"),
         ]),
     }),
 };
