@@ -3,7 +3,7 @@
 A JavaScript/TypeScript color library for CSS Color 4, with color manipulation
 in OKLCH (inspired by [date-fns](https://date-fns.org)).
 
-[Demo Website](https://jgleman.com/color-box/) (work in progress) | [Documentation](https://jgleman.github.io/color-box/)
+[Demo Website](https://jgleman.com/color-box/) (work in progress) | [Documentation](https://jgleman.github.io/color-box/next/)
 
 ### About
 
@@ -36,7 +36,7 @@ During the 3.0 beta, install it with
 
 ### Quick Usage
 
-See the [documentation](https://jgleman.github.io/color-box/) for all
+See the [documentation](https://jgleman.github.io/color-box/next/) for all
 available functions.
 
 ```JavaScript

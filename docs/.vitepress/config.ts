@@ -4,7 +4,8 @@ import pkg from "../../package.json" with { type: "json" };
 export default defineConfig({
   title: "color-box",
   description: "A TypeScript color library for CSS Color 4",
-  base: "/color-box/",
+  // The 3.0 beta docs live beside the 2.x docs until 3.0 ships.
+  base: "/color-box/next/",
 
   themeConfig: {
     nav: [
@@ -16,11 +17,11 @@ export default defineConfig({
         items: [
           {
             text: "Changelog",
-            link: "https://github.com/jgleman/color-box/blob/main/CHANGELOG.md",
+            link: "https://github.com/jgleman/color-box/blob/v3.0/CHANGELOG.md",
           },
-          // Built from the docs-v2 branch by the docs workflow. A full URL, so
-          // the router loads it as a separate site instead of a route here.
-          { text: "2.x docs", link: "https://jgleman.github.io/color-box/v2/" },
+          // The root site, built from main. A full URL, so the router loads it
+          // as a separate site instead of a route here.
+          { text: "2.x docs", link: "https://jgleman.github.io/color-box/" },
         ],
       },
     ],
