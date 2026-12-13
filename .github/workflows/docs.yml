@@ -22,3 +22,5 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./docs/.vitepress/dist
+          # The v3.0 branch publishes its beta docs into next/ on gh-pages.
+          keep_files: true
